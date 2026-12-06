@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-06T19:29:29.490383+00:00",
+  "evidence_type": "live_groq_comparison",
+  "status": "not_verified",
+  "model": "openai/gpt-oss-20b",
+  "settings": {
+    "temperature": 0,
+    "max_completion_tokens": 8192,
+    "timeout_seconds": 20.0,
+    "max_model_calls": 12,
+    "max_tool_calls": 20,
+    "max_drafts": 3,
+    "max_agent_seconds": 120
+  },
+  "prompts": [
+    "backend/prompts/workout_basic_v1.txt",
+    "backend/prompts/workout_agent_v1.txt"
+  ],
+  "profile_cases": [
+    "home_dumbbell_mat_45",
+    "home_no_equipment_15"
+  ],
+  "runs": [],
+  "reason": "missing_groq_key; no model outputs or comparison results were generated"
+}

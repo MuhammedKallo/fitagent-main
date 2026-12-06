@@ -4,8 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { FitAgentScreen } from '@/components/fitagent/screen';
 import { Card, PrimaryButton } from '@/components/fitagent/ui';
 import { FitAgentColors as C } from '@/constants/fitagent-theme';
+import { useProfile } from '@/context/profile-context';
 export default function WelcomeScreen() {
   const { t } = useLanguage();
+  const { hasSavedProfile } = useProfile();
   return <FitAgentScreen>
     <View style={s.brand}><View style={s.logo}><Text style={s.logoText}>F</Text></View><Text style={s.brandText}>FitAgent</Text><View style={s.badge}><Text style={s.badgeText}>{t("SENİN TEMPON")}</Text></View></View>
     <View style={s.hero}>
@@ -20,8 +22,10 @@ export default function WelcomeScreen() {
     </View>
     <View style={s.steps}>{[['01', t("Hedefini seç")], ['02', t("Ritmini belirle")], ['03', t("Profilini tamamla")]].map(([n, text]) => <View key={n} style={s.step}><Text style={s.stepNo}>{n}</Text><Text style={s.stepText}>{t(text)}</Text></View>)}</View>
     <Card><Text style={s.cardTitle}>{t("Hayatına uyacak bir başlangıç")}</Text><Text style={s.description}>{t("Evde veya spor salonunda. Kısa bir arada veya haftanın seçtiğin günlerinde. Önce seni tanıyalım.")}</Text><View style={s.tags}>{[t("Hedefin"), t("Zamanın"), t("Ekipmanın")].map(text => <View key={text} style={s.tag}><Text style={s.tagText}>{t(text)}</Text></View>)}</View></Card>
-    <PrimaryButton label={t("Profilimi oluştur  →")} onPress={() => router.push('/profile')} />
-    <Text style={s.footer}>{t("Şimdi profilini hazırla; plan bağlantısı sonraki adımda eklenecek.")}</Text>
+    <PrimaryButton label={t(hasSavedProfile ? 'Kayıtlı profilimi gör  →' : 'Profilimi oluştur  →')}
+      onPress={() => router.push(hasSavedProfile ? '/summary' : '/profile')} />
+    {hasSavedProfile ? <PrimaryButton variant="secondary" label={t('Planımı Gör')} onPress={() => router.push('/plan')} /> : null}
+    <Text style={s.footer}>{t('Profilini hazırla, haftalık planını oluştur ve aynı oturumla yeniden aç.')}</Text>
   </FitAgentScreen>;
 }
 const s = StyleSheet.create({

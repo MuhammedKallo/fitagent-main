@@ -1,0 +1,5 @@
+FitAgent comparison prompt version: workout-basic-v1
+
+Create a weekly workout plan for the supplied planning_data. Use the supplied
+Python tools and return a JSON object matching plan_schema. Use
+generated_by="llm_agent". Return only the plan JSON.

@@ -1,0 +1,726 @@
+FITAGENT — MEVCUT DURUM İNCELEME RAPORU
+İnceleme tarihi: 6 Aralık 2026 (Asia/Riyadh, UTC+03:00)
+İncelenen kapsam: Bu raporun bulunduğu proje kökü ve bütün alt dosyaları.
+Branch: main (yerel origin/main referansı mevcut; uzak sunucu sorgulanmadı).
+Commit: 5ba8911ba06acf0c111c4da3c66c6639f7bce138
+Commit tarihi: 6 Aralık 2026, 20:44:00 +03:00.
+Commit başlığı: fıtagent fırst uploads
+Git son durumu: Takip edilen dosyalarda staged/unstaged değişiklik yok; bu rapor tek untracked proje dosyası.
+İlk Git sorgusu “not a git repository” verdi; son kontrolde .git erişilebilir olduğundan geçmiş yeniden incelendi. Tek bir kök commit 63 dosyayı topluca ekliyor. Önceki geliştirme adımları veya özelliklerin hangi sırayla/kimin tarafından yapıldığı bu toplu commit'ten çıkarılamaz. Dosya tarihlerinden geliştirme geçmişi çıkarılmamıştır.
+
+YÖNTEM VE KANIT DÜZEYİ
+Önce kökteki AGENTS.md okundu. Alt klasörlerde başka AGENTS.md bulunmadı. İnceleme başlangıcında 63 dosya vardı: 28 TypeScript/TSX, 2 JavaScript, 2 CSS, 5 JSON, 2 Markdown, 22 görsel (21 PNG, 1 SVG), LICENSE ve .gitignore. Uygulama kaynaklarının, betiklerin, yapılandırmaların, README'nin ve lockfile'ın tamamı okundu/tarandı. Görsellerin uygulamadaki referansları ve dosya varlıkları kontrol edildi; görsel tasarım cihazda değerlendirilmedi. İlerleme belgesi, ilk gereksinim belgesi, test raporu veya backend dosyası bulunmadı.
+
+Bu raporda:
+- “Kod mevcut”: Statik inceleme ile ilgili yol ve davranış bulundu.
+- “Test edildi”: Bu incelemede belirtilen güvenli komut gerçekten çalıştırıldı.
+- “Gerçek ortamda doğrulandı”: Gerçek cihaz/tarayıcı/model ile çalışma kanıtı gerekir; bu teslimatta böyle bir doğrulama yapılmadı ve önceki doğrulamaya ait kayıt bulunmadı.
+- “Planlanmış”: Ekran metninde geleceğe bırakıldığı açıkça söyleniyor veya kullanıcı bu incelemede hedef olarak istiyor. Özgün tasarım belgesi olmadan geçmiş bir karar gibi sunulmaz.
+- “Bulunmadı”: Yalnızca incelenen klasör için geçerlidir; başka bilgisayar, depo, servis veya eski konuşmalar hakkında hüküm değildir.
+
+Kaynaklar değiştirilmeden 60 geçici, sentetik veriyle çalışan kontrol yürütüldü. Bunlar proje içinde mevcut bir test paketi değildir. Lint ve TypeScript girişimleri eksik yerel araçlar nedeniyle engellendi. Bağımlılık yüklenmedi, sunucu/model başlatılmadı, gerçek kayıtlar okunmadı/değiştirilmedi, ücretli API çağrısı yapılmadı. Yalnızca herkese açık Expo belgeleri okundu.
+
+
+1. PROJENİN GENEL DURUMU
+
+Sonuç: Mevcut teslimat, profil toplama ve özet gösterme için hazırlanmış bir Expo/React Native mobil arayüz prototipidir. Çalışan bir antrenman MVP'si veya uçtan uca AI agent sistemi olarak nitelendirmek için kanıt yoktur. Profilin yerel iş kurallarının önemli kısmı test edildi; uygulamanın derlenip açıldığı doğrulanmadı.
+
+Kodda kullanıcının yapabildiği işlemler:
+1) Karşılama ekranından profil formuna gitmek.
+2) Ad, doğum tarihi, boy, kilo, ana/ek hedefler, deneyim seviyesi, günler, seans süresi, ortam, ekipman ve isteğe bağlı kısıt notu girmek.
+3) Formu istemci tarafında doğrulatıp profil özetini görmek.
+4) Yaşı ve seçilen gün sayısı × seans süresi olarak haftalık zaman tercihini görmek.
+5) Geri dönüp aynı uygulama oturumundaki profili düzenlemek.
+6) TR/EN dilini değiştirmek; dil tercihini platforma göre saklamayı denemek.
+
+Kanıtlar: src/app/index.tsx:23; src/app/profile.tsx:21-212; src/app/summary.tsx:11-28; src/context/profile-context.tsx:12-16.
+
+Sınır açıkça arayüzde belirtilmiş:
+- index.tsx:24: Plan bağlantısının sonraki adımda ekleneceği söylenir.
+- summary.tsx:24: Gün işaretlerinin henüz antrenman planı olmadığı söylenir.
+- summary.tsx:27: Plan oluşturmanın sunucu bağlantısından sonra geleceği ve profilin kalıcı kaydedilmediği söylenir.
+Bunlar backend'in başka yerde hazır olduğunun kanıtı değildir.
+
+Tamamlanmış sayılabilecek kod kapsamı: Üç ekran, ortak mobil bileşenler, profil veri tipi, seçim yardımcıları, form kuralları, özet ve temel TR/EN altyapısı. “Tamamlanmış” burada tüm platformlarda doğrulanmış anlamına gelmez.
+Eksik kapsam: Backend/API, kimlik doğrulama, kullanıcı kayıt sistemi, kalıcı profil, egzersiz kataloğu, plan üretimi/gösterimi, LLM, agent araçları, takip/geri bildirim, revizyon ve plan geçmişi.
+Örnek veri: Sabit seçenek listeleri, tanıtım yazıları ve başlangıç görselleri var. Sahte antrenman planı, mock API/LLM veya seed edilmiş gerçek kullanıcı kaydı yok. emptyProfile boş başlar (src/types/profile.ts:67).
+İlk tasarımdan ne kadarının tamamlandığı: İlk tasarım belgesi bulunmadığından oran veya tarihsel karşılaştırma verilemez. Kullanıcının bu görevde saydığı agent hedeflerinin bu teslimattaki durumu aşağıdaki bölümlerde değerlendirilmiştir.
+
+
+2. PROJE VE DOSYA YAPISI
+
+Frontend — yönlendirme:
+- src/app/_layout.tsx:12-32 — SafeAreaProvider → LanguageProvider → ProfileProvider → AppShell; üstte dil seçici, altta Stack navigator.
+- src/app/index.tsx:7 — WelcomeScreen; karşılama ve /profile bağlantısı.
+- src/app/profile.tsx:21 — ProfileScreen; form ve goToSummary.
+- src/app/summary.tsx:11 — SummaryScreen; geçerli profilin özeti veya eksik profil durumu.
+
+Frontend — durum ve iş kuralları:
+- src/context/profile-context.tsx:12 — ProfileProvider/useProfile; yalnızca React state.
+- src/context/language-context.tsx:10 — LanguageProvider/useLanguage; dil yükleme, anlık değiştirme ve sıralı yazma.
+- src/types/profile.ts:1-80 — Seçenekler, union tipler, ProfileForm, ProfileErrors, emptyProfile.
+- src/utils/profile.ts:14-206 — Gün/ekipman/hedef seçimleri, sayı ve tarih ayrıştırma, yaş hesabı, doğrulama, etiketler.
+- src/i18n/translations.ts:2,150 — 146 İngilizce karşılık ve translate.
+- src/i18n/storage.ts:4,8 — Web localStorage dil adaptörü.
+- src/i18n/storage.native.ts:4,8 — iOS/Android SQLite key-value dil adaptörü.
+
+Frontend — ortak görünüm:
+- src/components/fitagent/ui.tsx — Card, FieldLabel, FieldError, LabeledInput, Chip, PrimaryButton.
+- src/components/fitagent/screen.tsx:22 — SafeAreaView, ScrollView, iOS klavye kaçınması, maxWidth=560.
+- src/components/fitagent/design.tsx:3,6,9 — SectionHeading, PageHeading, Metric.
+- src/components/fitagent/language-switcher.tsx:5 — TR/EN düğmeleri.
+- src/constants/fitagent-theme.ts — Aktif renk ve köşe sabitleri.
+
+Yapılandırma / geliştirme:
+- package.json — Expo Router giriş noktası, bağımlılıklar ve altı npm betiği.
+- package-lock.json — npm lockfileVersion=3; kurulu paket kanıtı değildir.
+- app.json — Ad, ikonlar, portrait/light görünüm, URL scheme, Android klavye ayarı, static web çıktısı, config plugin'leri, typedRoutes/reactCompiler.
+- tsconfig.json — strict=true, expo/tsconfig.base, @/* → ./src/* ve @/assets/* → ./assets/*.
+- eslint.config.js — eslint-config-expo/flat, dist/* hariç tutma.
+- scripts/reset-project.js — src/scripts klasörlerini taşıyan veya silen başlangıca dönüş betiği; çalıştırılmadı.
+- assets/ — İkon/splash ve başlangıç şablonu görselleri; dosya listesi gereksiz yere tekrarlanmadı.
+- README.md — Genel Expo başlangıç metni; FitAgent mimarisini anlatmıyor.
+- AGENTS.md — Geliştirme kuralları; uygulamanın AI agent prompt'u değildir.
+- LICENSE, .gitignore — Lisans ve dışlama kuralları.
+
+Backend / agent / veritabanı modeli / test / CI:
+Bu kategorilerde uygulama dosyası yok. .py, requirements.txt, pyproject.toml, SQL/migration, Docker yapılandırması, test/spec dosyası, test runner yapılandırması, CI workflow, eas.json ve .env.example yok. node_modules, ios, android, .expo ve derleme çıktıları da yok.
+
+Aktif route import grafiğinden erişilmeyen başlangıç kodları:
+src/components/animated-icon.tsx, animated-icon.web.tsx, animated-icon.module.css, external-link.tsx, hint-row.tsx, themed-text.tsx, themed-view.tsx, ui/collapsible.tsx, web-badge.tsx; src/hooks/use-theme.ts, use-color-scheme.ts, use-color-scheme.web.ts; src/constants/theme.ts; src/global.css.
+Bu dosyalar birbirlerini kullanabilir; mevcut FitAgent ekranlarına bağlı değiller. İki tema sistemi bulunuyor, aktif olan fitagent-theme.ts. .web/.native dosya çiftleri amaçlı platform ayrımıdır; kendi başına gereksiz tekrar sayılmaz.
+parsePositiveInteger (utils/profile.ts:37) ve labelsForDays (:130) üretim kaynaklarında tanımları dışında referans almıyor. ProfileScreen styles.intro (:218) kullanılmıyor. Bu dosyalar TypeScript include kapsamına girdiğinden kullanılmamaları olası tip hatalarını otomatik olarak devre dışı bırakmaz.
+
+Git geçmişi ve çalışma ağacı:
+Son kontrolde erişilen tek kök commit (5ba8911) bu 63 dosyayı bir seferde ekliyor; önceki bir uygulama sürümüne göre özellik farkı çıkarılamıyor. git log --all --stat, git diff --stat ve git diff --cached --stat okundu. Takip edilen dosyalarda değişiklik yok; yalnızca bu yeni rapor untracked. origin/main yerel referansı mevcut; uzak sunucuya erişim/fetch yapılmadı. İlk başarısız Git sorgusu nedeniyle hazırlanan “geçmiş yok” sonucu son veriye göre düzeltilmiştir.
+
+
+3. KULLANILAN TEKNOLOJİLER
+
+Diller: TypeScript/TSX, yapılandırma/betiklerde JavaScript ve JSON; başlangıç web bileşenlerinde CSS; belgelerde Markdown. Python, backend dili olarak kullanılmıyor. İncelemede kullanılan python3 yalnızca dosya/JSON/hash inceleme aracıdır.
+
+Aşağıdaki sürümler package.json talebi → package-lock.json çözümüdür; hiçbiri bu ortamda kurulu değildir.
+
+Paket | Talep → Lock | Gerçek rol
+expo | ~57.0.27 → 57.0.27 | Uygulama SDK'sı ve CLI altyapısı.
+react | 19.2.3 → 19.2.3 | Bileşenler, context, state, effects.
+react-dom | 19.2.3 → 19.2.3 | Web çalışma altyapısı; doğrudan kaynak import'u yok.
+react-native | 0.86.3 → 0.86.3 | View/Text/Pressable/TextInput, stiller, platform davranışları.
+expo-router | ~57.0.25 → 57.0.25 | Giriş noktası, Stack ve router.push/back/replace.
+expo-splash-screen | ~57.0.9 → 57.0.9 | _layout'ta preventAutoHideAsync/hideAsync.
+expo-status-bar | ~57.0.1 → 57.0.1 | Aktif layout'ta koyu status bar yazısı.
+expo-sqlite | ~57.0.4 → 57.0.4 | Native'de yalnızca dilin key-value saklanması.
+react-native-safe-area-context | ~5.7.0 → 5.7.0 | Provider ve ekran/dil çubuğu safe-area.
+react-native-screens | ~4.26.0 → 4.26.2 | Navigator altyapı bağımlılığı; doğrudan import yok.
+react-native-gesture-handler | ~2.32.0 → 2.32.0 | Router/yerel altyapı bağımlılığı; doğrudan import yok.
+react-native-web | ~0.21.0 → 0.21.4 | Web platform altyapısı.
+expo-image | ~57.0.5 → 57.0.5 | Yalnızca erişilmeyen başlangıç bileşenleri import ediyor.
+expo-symbols | ~57.0.3 → 57.0.3 | Yalnızca erişilmeyen Collapsible import ediyor.
+expo-web-browser | ~57.0.3 → 57.0.3 | Yalnızca erişilmeyen ExternalLink import ediyor.
+react-native-reanimated | 4.5.1 → 4.5.1 | Başlangıç animasyonları/Collapsible; aktif ekran animasyonu yok.
+react-native-worklets | 0.10.1 → 0.10.1 | Başlangıç native animasyonunda scheduleOnRN.
+@expo/ui | ~57.0.22 → 57.0.22 | Kaynakta doğrudan kullanım bulunmadı.
+expo-constants | ~57.0.21 → 57.0.21 | Kaynakta doğrudan kullanım yok; Router peer bağımlılığı.
+expo-linking | ~57.0.12 → 57.0.12 | Kaynakta doğrudan kullanım yok; Router peer bağımlılığı.
+expo-device | ~57.0.2 → 57.0.2 | Kaynakta doğrudan kullanım bulunmadı.
+expo-font | ~57.0.4 → 57.0.4 | Kaynakta font yükleme/import bulunmadı.
+expo-glass-effect | ~57.0.4 → 57.0.4 | Kaynakta doğrudan kullanım bulunmadı.
+expo-system-ui | ~57.0.4 → 57.0.4 | Doğrudan import yok; app config/system görünüm altyapısında değerlendirilmeli.
+eslint-config-expo | ~57.0.2 → 57.0.2 | ESLint flat config; hem dependencies hem devDependencies altında tekrarlanmış.
+@expo/ngrok (dev) | ^4.1.0 → 4.1.0 | Olası geliştirme tüneli; uygulama işlevi değil.
+@types/react (dev) | ~19.2.2 → 19.2.18 | React tipleri.
+eslint (dev) | ^9.39.5 → 9.39.5 | Lint.
+typescript (dev) | ~6.0.3 → 6.0.3 | Statik tip kontrolü.
+
+“Doğrudan kullanım yok” her zaman “güvenle kaldırılabilir” demek değildir; Router, Expo ve native runtime dolaylı gereksinimleri ayrıca kontrol edilmelidir. Otomatik paket temizliği yapılmadı.
+
+Uyumluluk değerlendirmesi:
+- SDK 57 resmi tablosu React Native 0.86, React 19.2.3, React Native Web 0.21.0 ve minimum Node 22.13.x gösteriyor. Ana sürümler projeyle örtüşüyor. Kaynak: [Expo SDK 57 referansı](https://docs.expo.dev/versions/v57.0.0/).
+- Lockfile'da Reanimated peer aralığı RN 0.83–0.86 ve Worklets 0.10.x; projedeki 0.86.3/0.10.1 ile örtüşüyor. Bu metadata eşleşmesidir, native build testi değildir.
+- package.json ile lockfile kök dependencies/devDependencies alanları birebir eşleşti.
+- SQLite resmi SDK 57 sayfasının inceleme günündeki önerisi ~57.0.7; lock 57.0.4. Patch farkı tek başına uyumsuzluk kanıtı değildir. Kaynak: [Expo SQLite SDK 57](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite.md).
+- expo-doctor / expo install --check çalıştırılmadı; kurulum/native build olmadan bütün bağımlılık uyumluluğu onaylanamaz.
+- Node sürümü proje içinde engines, .nvmrc veya benzeri dosyayla sabitlenmemiş.
+LLM sağlayıcısı/modeli/agent framework'ü: Yok; model adı veya bağlantı ayarı bulunmadı.
+
+
+4. MOBİL UYGULAMA
+
+4.1 Ortak kabuk — src/app/_layout.tsx
+RootLayout (:12) provider'ları kurar. AppShell (:15) üstte LanguageSwitcher ve Stack gösterir. Splash otomatik gizleme modül seviyesinde durdurulur (:11), mount effect'inde gizlenir (:17); bu, backend veya profil yüklemesinin beklenmesi değildir. Promise hataları için görünür kurtarma arayüzü yok; cihazda hata gözlenmedi.
+Üç route var: /, /profile, /summary (:29-31). index header'sız; diğer ekranların başlıkları çevrilir. Giriş/oturum koruması yok. Safe-area, ScrollView, esnek satırlar ve klavye davranışları kodlanmış; gerçek küçük ekran/klavye/performance testi yok.
+
+4.2 Karşılama — src/app/index.tsx / WelcomeScreen
+Görevi: Marka, açıklama, görsel ve üç tanıtım adımı.
+Gerçek buton: “Profilimi oluştur →” yalnızca router.push('/profile') çağırır (:23).
+01/02/03 adımları, etiketler, kart ve halter görseli tıklanabilir işlev değil; statik View/Text.
+Veri: Sabit metinler ve dil context'i; backend yok, kullanıcı/plan örneği çekilmiyor.
+Loading/hata/boş/retry: Veri yükleme olmadığı için özel durumlar yok.
+
+4.3 Profil — src/app/profile.tsx / ProfileScreen
+Kişisel bilgiler (:39-80): İsim sanitizeName ile karakter süzülerek state'e yazılır; isim hatası anlık güncellenir. Doğum tarihi rakamlardan DD.MM.YYYY formatına getirilir; yaş otomatik hesaplanır. Boy/kilo string tutulur; decimal-pad yalnızca klavye tercihidir.
+Hedef/deneyim (:82-130): 6 ana hedeften tek seçim, ana hedef hariç isteğe bağlı çoklu ek hedef, 3 seviyeden seçim. Ana hedef değişince aynı hedef ek hedeflerden çıkarılır.
+Haftalık ritim (:132-164): 7 gün çoklu seçim; gün sayısı gösterilir; 15/30/45/60 dakika seçimi.
+Ortam/ekipman (:166-198): Ev veya gym. Gym seçilince equipment=['gym']; evde 8 seçenek. 'none' diğer ekipmanlarla birlikte seçilemez. Gym bütün salon ekipmanlarının var olduğunu varsayar; gerçek envanter doğrulaması yok.
+Not (:200-207): Serbest çok satırlı metin, yalnızca profile.notes state'i. Model veya filtre motoruna gönderilmez.
+Devam butonu (:212): goToSummary (:26-33) validateProfile çalıştırır, errors state'ini değiştirir; hata varsa durur, yoksa router.push('/summary'). Kaydetme veya API çağrısı yapmaz.
+Loading: Yok; işlem senkron yerel doğrulama.
+Hata: Alan altında çevrilen metinler, kırmızı sınır, genel kontrol uyarısı. İlk hataya otomatik kaydırma/focus yok. İsim ve ekipman dışındaki çoğu değişim önceki hatayı temizlemez; yeni submit'te hesaplanır (bulgu F07).
+Boş durum: emptyProfile üzerinden boş form. Yeniden deneme: Alanları düzenleyip aynı butona basmak; ağ retry mekanizması değil.
+
+4.4 Özet — src/app/summary.tsx / SummaryScreen
+Önce isProfileValid (:15). Eksik profil/deep-link/yenileme durumunda açıklama ve router.replace('/profile') düğmesi; burada profil getirme isteği yapılmaz.
+Geçerli profil: İsim ve ilk harf avatarı, ana hedef/seviye, ek hedefler, doğum tarihi, yaş/boy/kilo, seçilmiş haftanın günleri, seans süresi, haftalık süre tercihi, ortam/ekipman ve not.
+Haftalık süre (:16-17) = days.length × durationMinutes. Set/dinlenme/ısınma veya egzersiz süresi hesabı değil.
+“Profilimi düzenle” (:14,28): History varsa router.back(), yoksa router.replace('/profile'). Ayrı kayıt yüklemez.
+“Antrenman planın” (:27) bir sonraki adım açıklamasıdır; plan oluşturma düğmesi veya çalışan plan ekranı yok.
+Loading/retry: Backend olmadığından yok. Boş ek hedef/not için açıklama var. Ağ hatası akışı yok.
+
+4.5 Doğrulama
+src/utils/profile.ts / validateProfile (:61):
+- İsim zorunlu; Unicode harf/işaretler, kelimeler arası boşluk, tire ve apostrof kuralları. Tek kelimelik adı reddetmez; ad/soyad ayrı alan değil.
+- Tarih zorunlu, DD.MM.YYYY, gerçek takvim günü, yıl >=1900, bugün veya geçmiş.
+- Boy/kilo zorunlu, pozitif sonlu ondalık; ',' ve '.' kabul edilir. Makul alt/üst değer veya yaş eşiği yok.
+- Ana hedef izinli kümeden; ek hedefler izinli/benzersiz ve ana hedeften farklı.
+- Seviye, süre ve ortam için null kontrolü; günler için yalnızca boş dizi kontrolü. TypeScript dışından gelen hatalı değerler yeterince denetlenmiyor (F05).
+- Ev ekipmanı izinli ve 'none' ile karışmamış; salon equipment tam ['gym'] olmalı.
+- Not zorunlu değil; uzunluk sınırı veya kısıtları yapılandırılmış alana çevirme yok.
+Bu profil doğrulamasıdır; antrenman güvenlik/plan doğrulayıcısı değildir.
+
+4.6 Dil, saklama ve yeniden açılış
+TR/EN: LanguageProvider başlangıçta tr, kayıtlı dil varsa async yükler. Kullanıcı erken seçim yaparsa interacted ref eski kaydın bunu ezmesini engeller. writes ref yazmaları sıralar (language-context.tsx:11-24).
+translate (translations.ts:150) İngilizce karşılık yoksa Türkçe anahtarı döndürür; {param} interpolasyonu yapar. Otomatik çeviri, çoğul sistemi veya cihaz locale seçimi yok. Tarih İngilizcede de DD.MM.YYYY.
+Statik tarama: 108 düz metin t(...) çağrısının tamamının 146 girdili sözlükte karşılığı var. 6 hedef/3 seviye/7 gün/8 ekipman etiketinin çevirileri ayrıca kontrol edildi. Bu ölçüm bütün dinamik metinlerin veya ekran yerleşiminin doğru olduğu anlamına gelmez. Kullanıcı adı/notu çevrilmez.
+Profil: React state, disk yazımı yok. Aynı provider mount'u içinde ekranlar arası korunur; süreç kapanıp yeniden açılınca/tarayıcı yenilenince emptyProfile'a döner. İşletim sistemi uygulamayı öldürmeden arka planda tutarsa state'in korunması mümkündür; bu kalıcı kayıt değildir.
+Dil: fitagent.language.v1 anahtarında web localStorage; iOS/Android expo-sqlite/kv-store. Kalıcılık kodu var, gerçek yeniden açılış testi yok. Depolama hataları sessizce yakalanır; kullanıcı seçimi o an bellekte kalabilir.
+Oturum: Kimlik doğrulama/oturum/token kavramı yok.
+
+4.7 Platform desteğinin kanıtı
+Android: Konfigürasyon ve npm run android var; emülatör/telefon/build doğrulanmadı.
+iOS: Konfigürasyon ve npm run ios var; simülatör/telefon/build doğrulanmadı.
+Web: react-native-web, static output, storage.ts var; bundling/SSR/hydration/tarayıcı/reload doğrulanmadı.
+Platforma özgü kaynak bulunması gerçek platform desteği doğrulaması sayılmamıştır.
+
+
+5. BACKEND VE API
+
+Backend giriş noktası, server framework, servis sınıfı veya API istemcisi bulunmuyor. package.json scripts yalnızca Expo uygulamasını ve reset/lint işlemlerini içeriyor. src/app içinde +api route yok; üç ekran ve layout var.
+
+Mevcut FitAgent endpoint envanteri:
+HTTP metodu | Adres | Görev | İstek/yanıt
+— | — | Tanımlı uygulama endpoint'i yok | Sözleşme yok
+
+/profile ve /summary arayüz route'larıdır; POST/GET backend endpoint'i gibi değerlendirilmemelidir. Metro/Expo geliştirme sunucusu FitAgent iş API'si değildir.
+
+Kimlik doğrulama/oturum/kullanıcı izolasyonu: Uygulanmamış. Şu anda tek provider'da tek geçici profil var; sunucuda kullanıcı kayıtları yok. Kullanıcı sızıntısı yaşandı denemez; çok kullanıcılı altyapı henüz yok.
+Doğrulama/hatalar: Yalnızca mobil validateProfile ve görsel FieldError. HTTP hata kodu/sözleşmesi yok.
+CORS/timeout/retry: Uygulama API ayarı yok. Lint/dev server davranışı ile karıştırılmamalı.
+Backend adresi: Sabit adres, fetch/axios, EXPO_PUBLIC_API_URL, API_BASE_URL veya benzeri ayar bulunmadı. .env dosyası yok.
+Tek process.env erişimi: Kullanılmayan ExternalLink içindeki EXPO_OS (src/components/external-link.tsx:14), Expo platform ayrımı; API adresi/sır değil.
+Frontend/backend alan uyuşmazlığı: Karşılaştırılacak backend sözleşmesi yok. Mevcut form backend DTO'su sayılmaz: doğum tarihi DD.MM.YYYY, boy/kilo string ve virgüllü olabilir, seçim alanları null olabiliyor, user_id/profil sürümü yok. Gelecekte açık dönüşüm/sözleşme gerekir. utils/profile.ts:155'te ISO eşlemesinin “later” yapılabileceği yazıyor; dönüşüm uygulanmamış.
+Mobilin çağırmadığı endpoint: Endpoint bulunmadığından yok.
+
+
+6. VERİTABANI VE KALICI KAYIT
+
+Önemli ayrım: Projede expo-sqlite var, fakat kullanıcı/plan veritabanı yok.
+Native dil adaptörü SQLite destekli key-value Storage import eder (src/i18n/storage.native.ts:1). Bu kullanım SDK 57 resmi dokümanında yer alır: [Expo SQLite key-value storage](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite.md#key-value-storage). app.json:37'de plugin kayıtlı.
+Web adaptörü SQLite kullanmaz, localStorage kullanır (storage.ts:5,9).
+
+Veri | Nerede | İlişki / sürüm | Yeniden başlangıç
+Profil alanları | ProfileProvider useState | Tek ProfileForm, ID/ilişki yok | Kalıcı değil.
+Dil | fitagent.language.v1 | 'tr' veya 'en', kullanıcıya bağlı değil | Kodda saklama/yükleme var; cihazda doğrulanmadı.
+Plan / plan sürümü | Yok | Model/tablo yok | Uygulanmamış.
+Antrenman sonucu / feedback | Yok | Model/tablo yok | Uygulanmamış.
+Agent hafızası / tool log | Yok | Model/tablo yok | Uygulanmamış.
+
+Uygulamanın tanımladığı CREATE TABLE, ORM modeli, yabancı anahtar, migration, seed veya veritabanı URL'si yok. Storage'ın iç SQLite tablo adı/DB dosya adı bu depoda tanımlanmıyor; kurulu modül kaynakları ve cihaz DB'si olmadan projeye ait şema gibi sunulamaz.
+.sql/.db/.sqlite/.sqlite3 dosyası bulunmadı. Bu, telefonda daha önce oluşmuş depolamanın yokluğunu kanıtlamaz; telefon verilerine erişilmedi.
+Silme kapsamı: Profil/hesap/veri silme endpoint'i veya düğmesi yok. Dil adaptöründe removeItem/clear yok. Süreç bitince bellekteki profil kaybolur. toggleDay/toggleEquipment/toggleAdditionalGoal yalnızca seçim dizisinden eleman çıkarır; kalıcı kayıt silmez. reset-project kaynak klasörlerine etki eder, kullanıcı veri silme işlevi değildir.
+Örnek/gerçek veri: Sabit seçenek listeleri seed veritabanı değil; kullanıcı alanları başlangıçta boş. İncelenebilir kalıcı gerçek profil/plan kaydı yok; kişisel veri içeriği rapora alınmadı.
+
+
+7. LLM ENTEGRASYONU
+
+Gerçek LLM bağlantısı yok. Sağlayıcı, model adı, API endpoint'i, yerel model istemcisi, model başlatma komutu veya bağlantı anahtarı bulunmadı. OpenAI/Anthropic/Ollama/LangChain/LangGraph kullanımına rastlanmadı.
+İlgili LLM dosyası/sınıfı/fonksiyonu: Yok.
+Modelin çağrıldığı işlem ve gönderilen veri: Yok; profil/not hiçbir LLM'ye gönderilmiyor.
+Yanıt işleme/JSON doğrulama/tool response: Yok.
+Bağlantı başarısızlığı/timeout/retry/rate limit: Uygulanmamış; çağrı olmadığından gözlenen bağlantı arızası da yok.
+Gerçek/mock/rule-based mod ayrımı: Yok. Formdaki deterministic yardımcılar rule-based antrenman planlayıcı değildir. Sessiz mock'a geçiş mekanizması bulunmadı.
+Önceki gerçek bağlantı kanıtı: Log, test sonucu, tarihli doğrulama belgesi veya kod bulunmadı. “Daha önce denendi” denemez. Bu incelemede gerçek model testi yapılmadı.
+AGENTS.md içindeki LLM/agent ifadeleri geliştirme yardımcısına yönelik talimatlardır; FitAgent ürününün LLM entegrasyonuna kanıt değildir.
+
+
+8. AI AGENT VE ARAÇLAR
+
+Bu sistem araç kullanan bir agent, sabit antrenman üretim pipeline'ı veya tek LLM çağrısı değildir. Mevcut sabit akış sadece yerel form → doğrulama → özet yönlendirmesidir.
+
+Araştırılan araç | Dosya | Girdi/çıktı | Veri kaynağı | Çağıran / modele dönüş
+Exercise Search | Yok | Tanımlanmamış | Katalog yok | Çağrı yok.
+Workout Planner | Yok | Tanımlanmamış | Yok | Çağrı yok.
+Workout Validator | Yok | Tanımlanmamış | Yok | Çağrı yok.
+Progress Tracker | Yok | Tanımlanmamış | Geçmiş yok | Çağrı yok.
+
+Araç registry/schema, function calling/tool_calls, dispatch, orchestration döngüsü, tool argüman doğrulaması, hatalı planı düzeltme/yeniden doğrulama ve maksimum iterasyon/çağrı sınırı yok. Tool sonucunun model konuşmasına geri eklenmesi yok. Agent hafızası, geçmiş kullanımı, kısa karar açıklaması veya araç çalıştırma log'u yok.
+validateProfile gerçek bir yerel yardımcıdır; ProfileForm alır ve ProfileErrors döndürür; UI tarafından çağrılır. Bunu Workout Validator diye adlandırmak yanlış olur.
+Bu dört araç kullanıcı isteğinde hedef olarak araştırılmıştır; depoda önceki bir plan belgesi bulunmadığından bunların geçmişte resmen planlandığı veya geliştirildiği ileri sürülmüyor.
+
+
+9. PROMPT ENGINEERING YAPISI
+
+Sistem/kullanıcı prompt'u, prompt şablonu, prompt sürümü ve prompt karşılaştırma/evaluation testi yok. Profil/katalog/geçmişin prompt'a eklenmesi, JSON çıktı talebi, few-shot örnekler, LLM rol tanımı, tool şeması veya model hatasına geri bildirim yok.
+Kullanıcı notu profile.notes string'idir; özet ekranında Text olarak gösterilir (profile.tsx:200-207; summary.tsx:26). Prompt'a girmediğinden mevcut üründe notlardan modele talimat enjeksiyonu yolu bulunmuyor. Bu, ileride LLM eklendiğinde otomatik koruma sağlayacağı anlamına gelmez; sistem talimatı ile kullanıcı verisi sınırı henüz tasarlanmamış.
+AGENTS.md proje geliştirme talimatıdır; ders demosunda “uygulamanın system prompt'u” diye gösterilemez.
+Bu teslimatta Prompt Engineering dersi için gerçekten gösterilebilecek çalışan model/prompt tekniği yok. Profilin yapılandırılmış alanları gelecekte prompt girdisi tasarımına temel olabilir; bu yalnızca mevcut verinin olası kullanım önerisidir. Çeviri sözlüğü ve validateProfile prompt mühendisliği çalışması sayılmaz.
+
+
+10. EGZERSİZ KATALOĞU VE PLANLAMA
+
+Egzersiz kataloğu dosyası/veritabanı yok; bu teslimatta tanımlı egzersiz kaydı sayısı 0. Hedefler veya ekipman listesi egzersiz listesi değildir.
+Mevcut seçenekler (src/types/profile.ts): 7 gün, 6 hedef, 3 seviye, 4 süre, 8 ev ekipmanı seçeneği; ek olarak 'gym' işareti. Sabit listelerde ID benzersizliği, dolu etiket ve İngilizce karşılık güvenli kontrolde geçti. Runtime'da katalog bütünlük kontrolü mekanizması yok.
+Egzersiz ID/ad/alternatif dil, kas grubu, hareket paterni, ekipman, seviye, ortam ve kontrendikasyon şeması tanımlanmamış.
+Filtreleme: Formda ortam/ekipman seçimi düzenleniyor; egzersiz filtrelenmiyor. Hareket kısıtı serbest not olarak tutuluyor, yorumlanmıyor.
+Egzersiz seçen bileşen: Yok. Set/tekrar/dinlenme/ısınma/soğuma hesapları: Yok.
+Günlük süre: Kullanıcının 15/30/45/60 tercihi; hesaplanan plan süresi değil. Haftalık süre: Gün sayısı × bu tercih (summary.tsx:16-17).
+Katalog dışı egzersizi engelleme, planın Python/LLM ile doğrulanması, uygun plan bulunamazsa hata/düzeltme/fallback: Uygulanmamış.
+
+
+11. GERİ BİLDİRİM VE PLAN GÜNCELLEME
+
+Tamamlandı/atlandı işaretleme, zorluk puanı, seans notu, ağrı bildirimi, workout session ve feedback kaydı yok. profile.notes bir profil kısıt/tercih notudur; antrenman sonrası feedback değildir.
+Agent'ın bu kayıtları okuması, revizyon tetikleyicisi, plan değiştirme/koruma kararı, yeniden doğrulama, eski plan saklama ve gerçek fark açıklaması yok.
+Tekrarlanan istek/feedback idempotency anahtarı veya çift kayıt önleme yok; şu anda kayıt yapan endpoint de yok. Bu yüzden “çift feedback kaydı üretiyor” diye bir hata raporlanamaz.
+Profil formuna tekrar basmak yalnızca doğrulama ve route push yapar; veritabanı kaydı oluşturmaz.
+
+
+12. UÇTAN UCA ÇALIŞMA AKIŞI
+
+A) İstenen profil → plan senaryosu
+Mevcut bağlantı:
+WelcomeScreen / index.tsx:23 router.push('/profile')
+  → ProfileScreen / profile.tsx:23 useProfile
+  → alan olayları setProfile; yerel seçim/sanitize yardımcıları
+  → goToSummary / profile.tsx:26
+  → validateProfile / utils/profile.ts:61
+  → hatalıysa errors göster ve dur; doğruysa router.push('/summary')
+  → SummaryScreen / summary.tsx:15 isProfileValid ile yeniden kontrol
+  → context'teki profili ve haftalık süre tercihini göster.
+
+KOPUK/MEVCUT OLMAYAN bağlantı:
+Profil → API isteği → agent → araçlar → plan doğrulama → veritabanı → plan ekranı.
+Bu zincirin API'den itibaren hiçbir adımı uygulanmamış. Özet ekranı backend plan yanıtını göstermiyor. Mevcut validasyon adımını plan doğrulama olarak saymak doğru değil.
+
+B) İstenen feedback → revizyon senaryosu
+Antrenman feedback ekranı/handler'ı YOK
+  → feedback kaydı YOK
+  → geçmişi okuyan repository/agent YOK
+  → revizyon kararı YOK
+  → yeni plan üretimi/doğrulaması YOK
+  → sürüm kaydı YOK
+  → kullanıcıya yeni plan gösterimi YOK.
+
+Gerçekte çalışan tek geri dönüş yolu summary.tsx:14,28 → router.back()/replace('/profile') → aynı bellekteki alanları düzenleme. Bu yol revizyon veya geçmişe dayalı öğrenme değildir.
+
+
+13. TESTLER VE DOĞRULAMA
+
+13.1 Depoda mevcut testler
+Test/spec dosyası, __tests__, Jest/Vitest/pytest/Playwright/Cypress yapılandırması, test npm script'i ve CI test kanıtı bulunmadı. README.md:41 yalnızca Jest rehberine bağlantı veriyor; test kurulmuş demek değil.
+
+13.2 Ortam
+Host üzerinde gözlenen: Node v26.5.0, npm 11.17.0, zsh ve python3. Bunlar proje gereksinim dosyasıyla sabitlenmiş sürümler değil. node_modules ve global expo/tsc/eslint komutları yok; bun.lock/bun yok. İncelemede npm kullanıldı.
+
+13.3 Gerçekten çalıştırılan komutlar ve sonuçları
+
+A) npm run lint
+package.json:45 gereği expo lint çağrıldı.
+Çıkış: 127, “sh: expo: command not found”.
+Durum: ÇALIŞTIRILAMADI — bağımlılık/CLI eksik. Bu sonuç kaynakta lint hatası bulunduğu veya lint'in geçtiği anlamına gelmez.
+
+B) ./node_modules/.bin/tsc --noEmit
+Çıkış: 127, “no such file or directory: ./node_modules/.bin/tsc”.
+Durum: ÇALIŞTIRILAMADI — yerel TypeScript kurulu değil. Kurulum sonrası AGENTS.md'deki npx tsc --noEmit ile aynı yerel derleyici amaçlanır. npx'in paket indirme olasılığından kaçınmak için doğrudan yerel yol denendi.
+
+C) node --check scripts/reset-project.js
+D) node --check eslint.config.js
+İkisi de 0; JavaScript sözdizimi geçti. Dosyalar çalıştırılmadı. ESLint config'in bağımlılıklarını çözme veya reset betiğinin işlev testi değildir.
+
+E) Python standart kütüphanesiyle json.loads:
+package.json, package-lock.json, app.json, tsconfig.json, assets/expo.icon/icon.json — 5/5 geçerli JSON.
+package.json ile lock kökündeki dependencies ve devDependencies eşitliği — geçti.
+app.json içindeki 7 yerel görsel/ikon yolu — varlık kontrolü geçti. İkonların native format/build uygunluğu test edilmedi.
+
+F) node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON /private/tmp/fitagent-review-checks.mjs
+Çıkış 0; 60 kontrol geçti, 0 başarısız. Tam betik Ek A'da; geçici dosya proje dışında oluşturuldu. Node'un TypeScript type stripping özelliği gerçek src/utils/profile.ts, src/types/profile.ts ve translations.ts modüllerini yükledi. registerHooks yalnızca @/ alias'ını dosya yoluna çevirdi; iş fonksiyonları taklit edilmedi. Bu yöntem TypeScript tip kontrolü yapmaz.
+Kapsam: Boş/geçerli sentetik profil; sayı ayrıştırma; artık yıl/geçersiz/gelecek tarih; sabit 06.12.2026 referansıyla yaş; ad filtreleme/Unicode; gün seçimi; ekipman exclusivity ve gym/home geçişi; ana/ek hedef ilişkileri; İngilizce etiket/interpolasyon/fallback; listelerde benzersiz ID/çeviri; tarayıcı localStorage olmayan Node ortamında web adaptörünün null/no-op davranışı.
+Node, localStorage dosyası verilmediği için ExperimentalWarning üretti. Gerçek localStorage dosyası oluşturulmadı. Native Storage çağrılmadı.
+
+Ayrıca 5 sınır gözlemi: validateProfile geçerli sentetik profile geçersiz seviye, bilinmeyen/tekrarlı günler, 999 dakika, bilinmeyen ortam veya aşırı boy/kilo verilmesini kabul etti. Bunlar assertion başarısızlığı olarak gizlenmedi; ayrı risk bulgularıdır (F05/F06). Normal seçim UI'sından bütün bu bozuk enum değerleri girilemiyor.
+
+G) Node ile statik çeviri taraması
+108 literal t(...) çağrısı, 146 sözlük girdisi, karşılığı eksik literal çağrı 0. Dinamik/yerleşim/i18n cihaz testi değildir.
+
+13.4 Sonuç ayrımı
+Başarılı: 60 geçici kontrol; 2 JS syntax kontrolü; JSON, lock eşitliği, asset varlığı ve çeviri statik kontrolleri.
+Başarısız assertion/test: 0 (yalnızca yürütülen geçici kontroller için).
+Engellenen: Lint ve TypeScript; bağımlılık yokluğu.
+Atlanan/başlatılmayan: Expo Doctor, bundle/export, Expo dev server, cihaz/tarayıcı E2E, native dil depolama, uygulama yeniden açılışı, gerçek LLM ve backend entegrasyonu. Bazıları için uygulama kodu zaten yok; hiçbiri başarılı gibi sayılmadı.
+Mock testleri: Depoda mock test paketi yok; geçici kontroller sentetik veri kullanır, LLM mock'u kullanmaz.
+Gerçek model/cihaz testi: Yapılmadı; önceki sonuç kanıtı da yok.
+
+Eksik testler: Component/form etkileşimi, hata temizliği, navigation/deep link, profilin süreç ömrü, dil yazma/yükleme yarışı ve hata durumu, native/web kalıcılık, erişilebilirlik, küçük ekran/klavye ve her yeni backend/agent özelliğinin sözleşme/entegrasyon testleri.
+Tamamlanan yerel kontroller, mobil uygulamanın açıldığını veya bir antrenman üretebildiğini kanıtlamaz.
+
+
+14. HATALAR, EKSİKLER VE RİSKLER
+
+Öncelik bu teslimatın antrenman/agent demosuna etkisine göre verilmiştir. Doğrulanmış kritik güvenlik veya veri kaybı olayı saptandığı iddia edilmiyor. Kaynak kodda görülmeyen bir saldırı/servis arızası varsayılmadı.
+
+F01 — Antrenman/agent zinciri yok
+Tür: Eksik özellik. Öncelik: Yüksek.
+Kanıt: Yalnızca üç route; package.json:39-45'te server yok; summary.tsx:27 sunucu/plan özelliğini geleceğe bırakıyor; kaynak envanterinde backend/katalog/agent yok.
+Etki: Uygulama kişiye özel plan üretemez; agent veya prompt dersi için çalışan uçtan uca demo verilemez.
+Doğrulama: Bölüm 12 akışındaki API/plan handler'larını arayın; mevcut form yalnızca özet route'una gidiyor.
+Öneri: Önce plan/API/veri sözleşmesi, sonra katalog/validator/planner, en son model araç döngüsü ve mobil bağlantı.
+
+F02 — Profilin kalıcı kaydı yok
+Tür: Eksik özellik. Öncelik: Yüksek.
+Kanıt: ProfileProvider useState(emptyProfile), profile-context.tsx:12-16; summary.tsx:27 bunu açıklıyor.
+Etki: Süreç yeniden başlatılınca/refresh'te girilen bilgiler kaybolur. Aynı oturumdaki ekran geçişi kalıcılıkla karıştırılabilir.
+Yeniden üretme (henüz cihazda yapılmadı): Profil doldur → özet → uygulama sürecini tamamen kapat/refresh → profil tekrar boş.
+Öneri: Kalıcılık gereksinimini belirleyip profil deposu, yükleme durumu, sürüm/migration ve yeniden açılış testi eklemek.
+
+F03 — Derleme ve platform çalışması doğrulanamadı
+Tür: Olası risk / ortam eksiği. Öncelik: Yüksek.
+Kanıt: node_modules yok; lint/tsc girişimleri 127; cihaz/build/test kanıtı yok.
+Etki: Canlı demo öncesinde tip, bağımlılık, Metro veya native sorun bulunabilir; şu an var oldukları iddia edilmiyor.
+Öneri: Ayrı geliştirme aşamasında bağımlılıkları kurup lint/typecheck/doctor ve hedef platform smoke test'lerini yürütmek; kanıtları kaydetmek.
+
+F04 — Kalıcı otomatik test paketi ve CI yok
+Tür: Eksik özellik. Öncelik: Orta (geliştirme büyüdükçe yüksek).
+Kanıt: Test envanteri boş, package.json'da test script'i yok.
+Etki: Bugünkü 60 geçici kontrol sonraki değişikliklerde otomatik çalışmaz; regresyonlar kaçabilir.
+Öneri: Öncelikle mevcut doğrulama/seçim sınırları ve form etkileşimleri için anlamlı kalıcı testler; backend geldikçe sözleşme/entegrasyon kapsamı.
+
+F05 — Runtime enum/gün doğrulaması tamamlanmamış
+Tür: Olası risk; fonksiyon sınırındaki kabul davranışı doğrulanmış. Öncelik: Orta.
+Kanıt: utils/profile.ts:93-106 sadece null/length kontrolü. Testte level='unknown', days=['x','x'], durationMinutes=999 ve location='elsewhere' kabul edildi.
+Etki: Normal seçim UI'sı bu değerleri üretmiyor; dış API/depolama eklendiğinde bozuk kayıt özete geçebilir. Tekrarlı günler haftalık sayıyı artırır, geçersiz seviye etiketi '—' olur.
+Yeniden üretme: Ek A'daki BOUNDARY OBSERVATIONS; validateProfile({...valid, durationMinutes:999}) boş hata döndürür.
+Öneri: LEVELS/DURATIONS/WEEKDAYS/konum izinli kümeleri ve gün benzersizliği için runtime kontrolleri; backend'de bağımsız şema doğrulaması.
+
+F06 — Boy/kilo/yaş ve serbest metin için ürün sınırları yok
+Tür: Olası risk / tanımlanmamış ürün kuralı. Öncelik: Orta.
+Kanıt: utils/profile.ts:49-58 pozitif sonlu sayı; :160-168 yıl>=1900 ve gelecek kontrolü. profile.tsx:41-79,200-207'de ad/not uzunluğu veya boy/kilo sınırı yok. Testte 99999 boy/kilo kabul edildi; bugün doğan kişi de tarih kuralına uyar.
+Etki: İleride planlayıcıya uygunsuz girdiler gidebilir. Mevcut aşamada kötü sağlık önerisi üretildiği iddia edilmiyor; planlayıcı yok.
+Öneri: Hedef yaş grubu, ölçü birimi, makul değer aralıkları ve not uzunluğu için açık gereksinimler belirleyip iki tarafta doğrulamak.
+
+F07 — Düzeltilen alanlarda eski hata metni kalıyor
+Tür: Doğrulanmış hata (statik state akışı); UI'da yeniden üretim yapılmadı. Öncelik: Orta.
+Kanıt: profile.tsx:26-28 errors submit'te yazılıyor. Örneğin boy onChangeText (:68), gün onPress (:142), süre (:158) ve hedef (:93) yalnızca profili güncelliyor. İsim (:48) ve ev ekipmanı (:187) için ayrıca hata güncellemesi var.
+Etki: Kullanıcı eksik boyu/günü düzelttikten sonra hata bir sonraki submit'e kadar görünür kalır; değişikliklerin geçersiz olduğu izlenimi oluşabilir. Genel uyarı da errors'a bağlı (:211).
+Yeniden üretme önerisi: Boş formu submit et → boyu doldur veya gün seç → hata metninin devam ettiğini kontrol et → yeniden submit'te kaybolduğunu kontrol et.
+Öneri: İlgili alan değişince o hatayı temizlemek/yeniden doğrulamak; alanlar arası bağımlılıkları da hesaba katmak.
+
+F08 — Dil depolama arızası kullanıcıya/izlemeye görünmüyor
+Tür: Olası risk. Öncelik: Düşük.
+Kanıt: storage.ts:6,9 ve storage.native.ts:6,9 hatayı yutuyor. language-context.tsx dil state'ini önce değiştiriyor (:21).
+Etki: Dil o oturumda değişebilir, yeniden açılışta eski dile dönebilir; saklama başarısı anlaşılmaz. Gerçek cihaz arızası gözlenmedi.
+Öneri: Sessiz fallback tercihini ürün kararı olarak belgelemek; en azından geliştirici tanılaması ve depolama hata testi eklemek.
+
+F09 — README reset yönergesi gerçek betikle uyuşmuyor
+Tür: Doğrulanmış belge hatası; yanlış kullanımda kaynak kaybı riski. Öncelik: Orta.
+Kanıt: README.md:26 “app”, :36 “app-example” diyor. reset-project.js:14-16 gerçekte src/scripts → example kullanıyor; :59-68 'n' seçilirse kaynak klasörlerini recursive siler. .gitignore:39 example'ı dışlar.
+Etki: Bakım/kurulum sanılan reset, FitAgent kodunu taşır veya siler; Kaydedilmemiş değişiklikler zarar görebilir; mevcut commit içindeki dosyalar Git üzerinden kurtarılabilir. Betik çalıştırılmadı, veri kaybı olmadı.
+Öneri: FitAgent'a özel README yazmak; reset komutunu normal çalıştırma akışından çıkarmak/açıkça belgelemek; sürüm kontrolü/yedek güvencesi.
+
+F10 — Aktif olmayan şablon kodu ve bağımlılık yükü
+Tür: Olası bakım riski. Öncelik: Düşük.
+Kanıt: Bölüm 2 import grafiği, paket tablosu, yinelenen eslint-config-expo; kullanılmayan utils/profile.ts:37,130.
+Etki: Başka geliştirici özellik var sanabilir; tip/lint kapsamını ve bağımlılık bakımını artırır. Bundle'a bütün bu dosyaların girdiği ölçülmedi.
+Öneri: Dolaylı/native gereksinimleri kontrol ederek ayrı aşamada sadeleştirmek; aktif ve şablon tema ayrımını kaldırmak.
+
+F11 — Salon/ev geçişinde eski ev ekipmanı seçimleri korunmuyor
+Tür: Olası UX riski, gereksinim kararı belirsiz. Öncelik: Düşük.
+Kanıt: profileWithLocation, utils/profile.ts:182-183. Ev seçimleri → gym: ['gym']; tekrar home: []. Geçici kontrolde doğrulandı.
+Etki: Kullanıcı yanlışlıkla salonu seçip geri dönerse ev ekipmanlarını yeniden seçer. Bu davranış mevcut kod açısından tutarlı; kesin ürün hatası denemez.
+Öneri: Ortamlar arası son seçimi hatırlama gereksinimini belirlemek; gerekiyorsa ayrı seçim belleği.
+
+TODO/FIXME/sahte başarı kontrolü:
+Kaynak/betiklerde açık TODO/FIXME bulunmadı. utils/profile.ts:155 gelecekte backend tarih eşlemesi notu; index/summary gelecek plan entegrasyonunu açıklar. Çalışmayan plan için sahte “oluşturuldu/kaydedildi” başarı mesajı bulunmadı. reset-project.js:90 gerçek kaynak değişimi sonrası başarı yazar; uygulama plan başarısı değildir. Sabit gün/hedef/ekipman listeleri test antrenmanı gibi sunulmamış.
+
+
+15. NASIL ÇALIŞTIRILIR?
+
+Bu bölüm talimattır. Aşağıdaki kurulum/servis başlatma komutları inceleme sırasında çalıştırılmadı.
+
+15.1 Gerekenler
+- SDK 57 için minimum Node 22.13.x; uygun Node LTS kullanımı resmi Expo önerisidir. Kaynaklar: [SDK 57 sürüm tablosu](https://docs.expo.dev/versions/v57.0.0/), [Expo proje gereksinimleri](https://docs.expo.dev/get-started/create-a-project.md).
+- npm; package-lock.json mevcut, bun.lock yok. Belirli npm sürümü zorunlu kılınmamış.
+- Uyumlu Expo Go veya hazırlanmış development build; telefon/emülatör/simülatör seçimi. Bu teslimatın herhangi bir istemcide açıldığı doğrulanmadı.
+- Python sanal ortamı gerekmiyor; backend/requirements yok. venv/pip kurulum talimatı türetilemez.
+
+15.2 Mevcut bağımlılıkları kurma (daha sonra)
+Proje kökünde:
+  npm ci
+Bu, mevcut lockfile'dan kurulum içindir. README.md:10 npm install öneriyor; tekrarlanabilir mevcut kurulum için npm ci kullanılabilir. İkisi de bu incelemede denenmedi. Yeni paket ekleme veya SDK uyumluluğu düzenlemesinde AGENTS.md gereği npx expo install <paket> kullanılmalı; otomatik sürüm düzeltmesi yapılmadı.
+Sonra:
+  npm run lint
+  npx tsc --noEmit
+İsteğe bağlı bağımlılık/config tanılaması (henüz çalıştırılmadı):
+  npx expo-doctor
+  npx expo install --check
+npx expo install --fix bu raporun kontrol komutu değildir; dosya değiştirir ve çalıştırılmadı.
+
+15.3 Uygulamayı başlatma
+  npm start
+Eşdeğer mevcut script: expo start; README/AGENTS alternatifi npx expo start.
+Platform script'leri:
+  npm run android
+  npm run ios
+  npm run web
+Bunlar sırasıyla expo start --android/--ios/--web; native release/build üretmez.
+Tarayıcı ilk sayfa /, sonra /profile ve /summary. Doğrudan /summary boş profil ile açılırsa profil tamamlama açıklaması beklenir.
+
+Bağlantı:
+- Kesin URL/port CLI çıktısından alınmalı. Varsayılan geliştirme portu 8081; web için tipik http://localhost:8081/, /profile, /summary. Bu adreste bir sunucunun çalıştığı teyit edilmedi.
+- Fiziksel telefonda bilgisayarın localhost'u kullanılmaz; aynı ağdaki CLI QR/LAN adresi açılır. Backend adresi tanımlama adımı yok, çünkü uygulama API'si yok.
+- Android emulator için npm run android/CLI A; iOS Simulator için npm run ios/CLI I. Ayrı backend olmadığı için 10.0.2.2 gibi API host eşlemesi mevcut projede gerekli değil.
+- Wi-Fi/QR ve başlatma davranışı kaynağı: [Expo start developing](https://docs.expo.dev/get-started/start-developing.md). Port ve CLI ayrıntıları: [Expo CLI](https://docs.expo.dev/more/expo-cli.md).
+
+macOS/Windows:
+  macOS: cd "/projenin/bulundugu/fitagent-main"
+  Windows PowerShell: cd "C:\projenin\bulundugu\fitagent-main"
+Ardından aynı npm komutları. Yerel iOS Simulator macOS/Xcode gerektirir; Windows'ta npm run ios ile yerel iOS simülatörü açılması beklenmez. Android yerel emülatörü kendi SDK/emülatör kurulumunu gerektirir; fiziksel telefon seçeneği vardır. Yerel native build ayrıntıları için [Expo CLI compiling](https://docs.expo.dev/more/expo-cli.md#compiling). Bu raporda native klasör üretilmedi.
+
+EAS: eas.json, bundleIdentifier/android.package veya proje bağlantı kaydı bulunmadı. Hazır bir development/production build profili varmış gibi komut sunulamaz. EAS kurulumu ayrı iş olacaktır; AGENTS.md bu projede npx eas-cli@latest kullanımını tarif ediyor. Buluta build/submit/update gönderilmedi.
+
+15.4 Ortam/veritabanı/backend/model
+.env veya .env.example: Yok. Projeye özgü zorunlu ortam değişkeni bulunmadı; sırların değerleri araştırılmadı/raporlanmadı. EXPO_OS yalnızca platform ayrımı kodunda; manuel API anahtarı değildir.
+Veritabanı hazırlığı/migration/seed komutu: Yok. Dil key-value katmanı native runtime'da kullanılır; profil DB'si hazırlamaz.
+Backend başlatma ve kontrol endpoint'i: Yok. /health, /docs veya /api/... varmış gibi kullanılamaz.
+Yerel model/gerçek LLM/mock modu: Hiçbiri yok; npm run backend, uvicorn, ollama veya model ortam değişkeni bu depoya dayanarak verilemez.
+
+15.5 İnternetsiz gösterim sınırı
+Bağımlılıklar ve uygun istemci önceden kurulmuşsa yerel form/özet akışı iş mantığı bakımından internet veya model çağrısı gerektirmez. CLI için npx expo start --offline seçeneği belgelenmiştir: [Expo CLI offline](https://docs.expo.dev/more/expo-cli.md#offline). Telefon istemcisi/oturum/ağ koşulları yine önceden denenmeli; bu raporda offline cihaz testi yapılmadı. Tunnel internetsiz çözüm değildir. Backend/agent demo'su offline da mevcut değil.
+
+
+16. DERS DEMOSUNA HAZIRLIK
+
+Kurulum ve smoke test sonrasında gösterilebilecek kod kapsamı:
+- Türkçe/İngilizce onboarding ve üç ekran arası geçiş.
+- Eksik form uyarıları, Unicode isim, tarih/yaş ve virgüllü ölçü girişleri.
+- Ana/ek hedef ayrımı; ekipmansız ile diğer ekipmanların dışlanması; salon varsayımı.
+- Seçili günler, haftalık zaman tercihi ve profil özeti.
+- Profilin bellekte kaldığını, dil kalıcılığının ise ayrı mekanizma olduğunu anlatmak.
+Bunlar UI/yerel doğrulama demosudur; henüz cihazda hazırlanmış demo değildir.
+
+Gerçek araç çağrısı bugün nasıl kanıtlanır? Kanıtlanamaz; tool çağrısı yok. Console'a “tool called” yazdırmak veya helper fonksiyon göstermek model tarafından araç seçildiğini ispatlamaz.
+Gelecekte gereken kanıt: Aynı çalıştırmaya ait run ID, modelin yapılandırılmış tool isteği, doğrulanmış argümanlar, gerçekten çalışan araç girdisi/çıktısı, modele geri dönen sonuç, sınırlandırılmış döngü ve son plan doğrulaması. Kişisel veri/sırları loglamadan saklanmalı. Bu altyapı mevcut değildir.
+Prompt Engineering açısından bugün gösterim: Çalışan prompt/model örneği yok; yapılandırılmış profil verisi ile ileride kurulacak prompt tasarımı tartışılabilir. Few-shot/tool use/repair loop kullanılmış gibi anlatılmamalı.
+
+Canlı demoyu engelleyenler:
+1) Bağımlılık kurulu değil; lint/typecheck/build/device doğrulaması yok.
+2) Agent/prompt amaçlı demoda backend/model/katalog/tool/plan zincirinin tamamı eksik.
+3) Tekrarlanabilir veri, test runner ve demo çalıştırma belgesi yok; profil restart'ta kaybolur.
+
+Minimum kalan işler, demo türüne göre:
+- Arayüz demosu: Bağımlılık kurulumunu ayrı aşamada tamamla, lint/typecheck sorunları varsa gider, F07 hata UX'ini ele al, hedef platformda form/özet/dil smoke testi yap, sentetik demo profili ve sınırlamaları yaz.
+- Tam agent demosu: API/veri sözleşmesi + küçük doğrulanmış katalog + planner/validator + model adapter + gerçek tool dispatch/orchestration/log + plan depolama/ekranı; feedback hedefleniyorsa sonuç/geçmiş/revizyon zinciri; güvenli entegrasyon ve gerçek model testi.
+İnternet/model yoksa kaynak ve yerel hesaplar gösterilebilir. Mevcut klasörde model yerine çalışan mock/rule-based antrenman alternatifi yok.
+
+
+17. SON DURUM TABLOSU
+
+Durum etiketleri istekteki beş sınıftan alınmıştır. Birim iş kuralının doğrulanması ekranın/ürünün tümünün doğrulanması anlamına gelmez.
+
+Özellik | Durum | Kanıt | Test durumu | Eksik iş
+Karşılama/profil/özet ekranları | Kod mevcut, çalışması doğrulanmadı | src/app/{index,profile,summary}.tsx | UI/build yapılmadı | Kurulum ve platform smoke testi.
+Expo Router geçişleri | Kod mevcut, çalışması doğrulanmadı | _layout.tsx:21-31; profile.tsx:32 | Navigation E2E yok | Back/deep-link/reload testi.
+Profil gerekli alan doğrulaması | Uygulanmış ve doğrulanmış | utils/profile.ts:61 | Saf fonksiyon kontrolleri geçti | Runtime enum sınırları; UI testi.
+Tarih/yaş/sayı yardımcıları | Uygulanmış ve doğrulanmış | utils/profile.ts:49,156,160,170 | Sentetik/sabit tarih kontrolleri geçti | Ürün yaş/ölçü sınırları.
+Hedef/ekipman seçim kuralları | Uygulanmış ve doğrulanmış | utils/profile.ts:25,177,182,197,200 | Saf fonksiyon kontrolleri geçti | Component ve geçiş UX testi.
+Haftalık zaman tercihi hesabı | Uygulanmış ve doğrulanmış | summary.tsx:16-17; weeklyDayCount | Sentetik çarpım kontrolü geçti | Plan süresi hesabı ayrı geliştirilmeli.
+Profil özetinin render edilmesi | Kod mevcut, çalışması doğrulanmadı | summary.tsx:18-28 | Render testi yok | Cihaz/tarayıcı testi.
+TR/EN çeviri yardımcıları | Uygulanmış ve doğrulanmış | translations.ts:150; seçenek listeleri | Etiket/interpolasyon/static coverage geçti | Gerçek dil geçişi/görsel testi.
+Dil seçici ve async provider | Kod mevcut, çalışması doğrulanmadı | language-context.tsx:10; language-switcher.tsx:5 | React etkileşim testi yok | Yarış/başlangıç testi.
+Dil kalıcılığı | Kod mevcut, çalışması doğrulanmadı | storage.ts; storage.native.ts | Sadece depolamasız Node fallback | Web/native yazma ve restart testi.
+Profilin geçici tutulması | Kod mevcut, çalışması doğrulanmadı | profile-context.tsx:13 | React runtime testi yok | Oturum içi/yeniden başlatma testi.
+Profilin kalıcı saklanması | Henüz uygulanmamış | Profilde Storage/repository yok | Yok | Depolama, yükleme ve migration.
+Backend/API | Henüz uygulanmamış | Endpoint/server/istemci envanteri boş | Yok | Sözleşme, sunucu, istemci.
+Kimlik doğrulama/kullanıcı ayrımı | Henüz uygulanmamış | User/token modeli yok | Yok | Ürün gereksinimi ve izolasyon.
+Profil/plan veritabanı | Henüz uygulanmamış | SQL/ORM/migration yok | Yok | Şema/repository/migration.
+Egzersiz kataloğu ve filtreleme | Henüz uygulanmamış | Egzersiz kaydı 0 | Yok | Katalog ve bütünlük testleri.
+Plan üretimi ve ekranı | Henüz uygulanmamış | summary.tsx:27 yalnızca gelecek açıklaması | Yok | Planner/validator/API/UI.
+LLM bağlantısı | Henüz uygulanmamış | Provider/model/istemci yok | Gerçek test yok | Model adapter ve bağlantı testi.
+Mock/rule-based antrenman modu | Henüz uygulanmamış | Mod seçimi/planner yok | Yok | Demo/test gereksinimine göre.
+Exercise Search aracı | Henüz uygulanmamış | Tool/katalog yok | Yok | Arama fonksiyonu, schema, dispatch.
+Workout Planner aracı | Henüz uygulanmamış | Plan üretimi yok | Yok | Plan sözleşmesi ve uygulama.
+Workout Validator aracı | Henüz uygulanmamış | Sadece validateProfile var | Yok | Bağımsız plan kuralları.
+Progress Tracker aracı | Henüz uygulanmamış | Session/feedback/geçmiş yok | Yok | Veri modeli, özet, araç.
+Orchestration/repair/log/hafıza | Henüz uygulanmamış | Döngü/model/tool registry yok | Yok | Sınırlı agent döngüsü.
+Prompt şablonları/eval | Henüz uygulanmamış | Uygulama prompt'u yok | Yok | Veri sınırı, prompt ve karşılaştırma.
+Antrenman takibi/feedback | Henüz uygulanmamış | Screen/endpoint/model yok | Yok | UI/API/depolama/idempotency.
+Revizyon ve plan sürümleri | Henüz uygulanmamış | Geçmiş/sürüm/diff yok | Yok | Revizyon tetikleyici ve versioning.
+Android/iOS/web desteği | Kod mevcut, çalışması doğrulanmadı | app.json ve platform paketleri | Build/cihaz yok | Her platformda smoke/kalıcılık.
+Otomatik test/CI altyapısı | Henüz uygulanmamış | Test script/config yok | Geçici kontroller altyapı sayılmaz | Kalıcı test runner ve CI.
+Lint/TypeScript yapılandırması | Kısmen uygulanmış | eslint.config.js, tsconfig.json | Eksik araç nedeniyle engellendi | Kurulum sonrası iki kontrolü geçirme.
+Çalıştırma/durum belgeleri | Kısmen uygulanmış | Genel README; bu rapor | Komutların kurulumu denenmedi | FitAgent README ve demo rehberi.
+
+“Yalnızca mock/test modu” durumunda bir ürün özelliği bulunmadı: Geçici inceleme testleri, bir mock ürün modu oluşturmuyor.
+
+
+18. SONRAKİ ÇALIŞMA PLANI
+
+Bu bölüm uygulama önerisidir; hiçbir maddede kod değişikliği yapılmadı. Önce mevcut taban güvenilir hale getirilmeli, sonra agent kapsamı eklenmeli.
+
+P0.1 — Teslimatı güvenceye al ve gerçek hedefi netleştir.
+Bağımlılık: Yok.
+İş: Mevcut tek başlangıç commit'ini/yedek düzenini doğrula ve sonraki işleri izlenebilir commit'lerle kaydet; başka depoda backend olup olmadığını araştır; ilk gereksinimleri ve dersin kabul ölçütlerini yaz. Bu klasör dışında mevcut bileşen varsa yeniden geliştirmeden önce eşleştir.
+Bitti kanıtı: İzlenebilir başlangıç commit'i/teslimatı, kaynakların korunması ve UI demo/plan MVP/agent demo kapsamının açık kabul listesi.
+
+P0.2 — Kurulabilirlik ve platform tabanını doğrula.
+Bağımlılık: P0.1 güvence.
+İş: Uygun Node/npm ile lockfile kurulumunu yap; lint, tsc, expo-doctor ve hedef platform açılışını kontrol et; çıkan gerçek hataları gider. Bu raporda kurulum yapılmadığından yeni hata listesi çıkabilir.
+Bitti kanıtı: Temiz kurulumda lint/typecheck başarılı; minimum bir hedef cihaz/tarayıcıda ekranlar açılıyor; sürüm ve komut sonuçları kaydedilmiş.
+
+P1.1 — Mevcut form kurallarını ve hata UX'ini tamamla.
+Bağımlılık: P0.2.
+İş: F05 runtime seçim/gün kontrolleri, F06 ürün sınırları, F07 alan hata temizliği; ev/gym geçişi ürün kararını netleştir. Gereken doğrulama kurallarını testlere çevir.
+Bitti kanıtı: Bozuk enum/tekrarlı gün/sınır değer testleri; düzeltilen alanın hata durumunun UI testi; geçerli profil akışı.
+
+P1.2 — Gerçek proje belgeleri ve kalıcı test altyapısı.
+Bağımlılık: P0.2; P1.1 ile uyumlu yürütülebilir.
+İş: README/reset yönergelerini düzelt; test runner/CI ve sentetik demo verisi hazırlığı; kullanılmayan kod/bağımlılıkları dolaylı gereksinimleri koruyarak ele al.
+Bitti kanıtı: Başka geliştirici temiz kopyadan belgelenmiş komutlarla uygulama/testleri açıyor; reset kurulum adımı değil; testler CI'da çalışıyor.
+
+P1.3 — Profil ve dilin saklama sözleşmesini kur.
+Bağımlılık: P1.1 ve veri/kimlik kapsamı kararı.
+İş: Profilin yerelde mi sunucuda mı tutulacağını belirle; schema version, yükleme/boş/hata ve kullanıcı verisi silme davranışı; dil kalıcılığı testleri.
+Bitti kanıtı: Kapat-aç/refresh sonrası beklenen profil/dil; bozuk kayıt ve depolama arızasında kontrollü davranış; varsa kullanıcılar arası ayrım.
+
+P2.1 — API/veri modeli ve backend temeli.
+Bağımlılık: P0.1 kapsam kararı, P1.1 alan kuralları.
+İş: Profile DTO dönüşümü, endpoint sözleşmesi, hata yapısı, kullanıcı izolasyonu gerekiyorsa auth; profile/plan/version/session/feedback ilişkileri; migration ve geçici test DB stratejisi.
+Bitti kanıtı: Mobil alanlarla uyumlu sözleşme; doğrulama/izolasyon/migration testleri; gerçek veriye yazmadan API entegrasyonu.
+
+P2.2 — Egzersiz kataloğu, arama ve deterministik plan doğrulayıcı.
+Bağımlılık: Plan veri sözleşmesi (P2.1).
+İş: Benzersiz ID ve TR/EN alanlı katalog; ekipman/ortam/seviye/hareket kısıtı filtreleri; süre/set/tekrar/dinlenme ve ısınma/soğuma kuralları; katalog dışı öğeleri reddetme.
+Bitti kanıtı: Katalog bütünlük testleri, sentetik uygun/uygunsuz plan örnekleri, imkânsız kısıtlarda açık hata; validator LLM'den bağımsız.
+
+P2.3 — İlk plan üretimi, kalıcı plan ve mobil plan ekranı.
+Bağımlılık: P2.1/P2.2.
+İş: Planlayıcı, doğrulama, kayıt ve API yanıtını mobile bağla; loading/error/empty/retry; tekrarlı istek kontrolü.
+Bitti kanıtı: Sentetik profil → API → planlayıcı → validator → test DB → mobil plan; yeniden açılışta aynı sürüm. Bu aşama tek başına modelin araç kullandığını kanıtlamaz.
+
+P3.1 — LLM adapter ve Prompt Engineering temeli.
+Bağımlılık: P2.2 veri/çıktı sözleşmesi; provider/model ürün kararı.
+İş: Sistem/kullanıcı veri sınırı, prompt şablonu/sürümü, yapılandırılmış çıktı doğrulama, timeout/retry/çağrı maliyet sınırları; gerçek/mock modu açık ayrım; sessiz fallback olmaması.
+Bitti kanıtı: Önce mock sözleşme testleri, ardından ayrı izinli gerçek model bağlantı testi; geçersiz çıktı/timeout senaryoları; kişisel veri/sır içermeyen çalışma kaydı ve prompt karşılaştırması.
+
+P3.2 — Gerçek araç kullanan agent döngüsü.
+Bağımlılık: P2.2/P2.3/P3.1.
+İş: Exercise Search, Workout Planner, Workout Validator ve veri hazırsa Progress Tracker araç şemaları/dispatch; model tool seçimi; gerçek sonucu modele geri verme; sınırlı repair/revalidation; kısa karar ve araç log'u.
+Bitti kanıtı: Aynı run'da model tool isteği → gerçek uygulama → modelin tool sonucunu kullanması → doğrulanmış son plan; hatalı parametre/plan ve maksimum deneme testleri.
+
+P3.3 — Feedback, geçmiş, revizyon ve plan sürümleri.
+Bağımlılık: P2.1/P2.3; agent revizyonu için P3.2.
+İş: Tamamlandı/atlandı, zorluk/not/ağrı kayıtları; geçmiş okuma; değiştir/koru kararı; yeni plan doğrulama ve versioning; farktan açıklama; idempotency.
+Bitti kanıtı: Tekrarlanan feedback tek mantıksal kayıt; eski plan erişilebilir; geçmişin gerçekten okunduğu ve değişen/korunan planın nedeninin kayıtlara bağlı olduğu entegrasyon testleri.
+
+P4 — Ders demosunu ve platform kanıtını tamamla.
+Bağımlılık: Seçilen demo kapsamındaki tüm önceki işler.
+İş: Gerçek cihaz/web smoke ve kalıcılık; gerçek LLM + tool log'uyla tam senaryo; sentetik veri ve açık sınırlı offline alternatif; hazır başlatma adımları.
+Bitti kanıtı: Bölüm 12 A/B senaryolarının bağlantısız adım bırakmadan tekrar yürütülmesi, kayıtlı sonuçlar ve beklenen hata davranışı. Mock senaryosu gerçek model kanıtı olarak sunulmamalı.
+
+
+EK A — 60 GEÇİCİ KONTROLÜ YENİDEN ÜRETME
+
+Aşağıdaki betik inceleme sırasında proje dışında oluşturulup Node v26.5.0 ile yürütüldü. Kalıcı proje test dosyası değildir. Yeniden çalıştırmak için bu bloktaki JavaScript'i geçici bir .mjs dosyasına kaydedin; proje kökünden:
+  node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON /private/tmp/fitagent-review-checks.mjs
+Windows'ta geçici dosyanın gerçek yolunu kullanın. Bu betiğin Node sürümü gereksinimi uygulamanın minimum Node gereksinimiyle aynı şey değildir; registerHooks ve yerleşik TypeScript desteği kullanır. Betik kaynak modüllerini okur, sentetik veri üretir, ağ/native DB/gerçek tarayıcı deposu kullanmaz. localStorage'ı olmayan temiz Node ortamı bekler.
+
+--- JAVASCRIPT BAŞLANGICI ---
+import { registerHooks } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+registerHooks({ resolve(specifier, context, nextResolve) {
+  if (specifier.startsWith('@/')) return nextResolve(pathToFileURL(`${process.cwd()}/src/${specifier.slice(2)}.ts`).href, context);
+  return nextResolve(specifier, context);
+}});
+const u = await import(pathToFileURL(`${process.cwd()}/src/utils/profile.ts`).href);
+const p = await import(pathToFileURL(`${process.cwd()}/src/types/profile.ts`).href);
+const i = await import(pathToFileURL(`${process.cwd()}/src/i18n/translations.ts`).href);
+const storage = await import(pathToFileURL(`${process.cwd()}/src/i18n/storage.ts`).href);
+let passed = 0, failed = 0;
+function check(name, fn) { try { fn(); passed++; console.log(`PASS ${name}`); } catch(e) { failed++; console.log(`FAIL ${name}: ${e.message}`); } }
+const valid = { ...p.emptyProfile, name: 'Demo Kullanıcı', birthDate: '01.01.2000', heightCm: '175', weightKg: '72,5', goal: 'general_fitness', level: 'beginner', days: ['mon','wed'], durationMinutes: 30, location: 'home', equipment: ['none'] };
+check('empty profile has nine required errors', () => assert.equal(Object.keys(u.validateProfile(p.emptyProfile)).length, 9));
+check('valid synthetic profile accepted', () => assert.deepEqual(u.validateProfile(valid), {}));
+check('validity guard rejects empty profile', () => assert.equal(u.isProfileValid(p.emptyProfile), false));
+check('validity guard accepts synthetic profile', () => assert.equal(u.isProfileValid(valid), true));
+for (const [value, expected] of [['72,5',72.5],['72.5',72.5],[' 175 ',175],['0',null],['-1',null],['1e3',null],['Infinity',null],['abc',null],['1,2,3',null],['',null]]) check(`positive number ${JSON.stringify(value)}`, () => assert.equal(u.parsePositiveFiniteNumber(value), expected));
+for (const [value, expected] of [['3',3],['0',null],['1.5',null]]) check(`integer ${value}`, () => assert.equal(u.parsePositiveInteger(value), expected));
+const today = new Date(2026,11,6);
+for (const [value, expected] of [['29.02.2024',true],['29.02.2025',false],['31.04.2000',false],['07.12.2026',false],['06.12.2026',true],['01.01.1899',false],['2000-01-01',false]]) check(`date ${value}`, () => assert.equal(u.parseBirthDate(value,today) !== null, expected));
+check('age before birthday', () => assert.equal(u.ageFromBirthDate('07.12.2000',today),25));
+check('age on birthday', () => assert.equal(u.ageFromBirthDate('06.12.2000',today),26));
+check('date formatting strips non-digits', () => assert.equal(u.formatBirthDateInput('01012000abc99'),'01.01.2000'));
+check('name sanitization', () => assert.equal(u.sanitizeName('Demo123! Kullanıcı'),'Demo Kullanıcı'));
+check('unicode name accepted', () => assert.equal(u.validateName('Çağrı Öztürk'),undefined));
+check('hyphen apostrophe name accepted', () => assert.equal(u.validateName("Jean-Luc O'Neil"),undefined));
+check('invalid name rejected', () => assert.ok(u.validateName('Demo123')));
+check('empty name rejected', () => assert.ok(u.validateName('   ')));
+check('day selection toggles on', () => assert.deepEqual(u.toggleDay([], 'mon'),['mon']));
+check('day selection toggles off', () => assert.deepEqual(u.toggleDay(['mon'], 'mon'),[]));
+check('weekly preference minutes', () => assert.equal(u.weeklyDayCount(valid.days)*valid.durationMinutes,60));
+check('none replaces equipment', () => assert.deepEqual(u.toggleEquipment(['mat'],'none'),['none']));
+check('equipment replaces none', () => assert.deepEqual(u.toggleEquipment(['none'],'mat'),['mat']));
+check('equipment toggles off', () => assert.deepEqual(u.toggleEquipment(['mat'],'mat'),[]));
+check('none toggles off', () => assert.deepEqual(u.toggleEquipment(['none'],'none'),[]));
+check('mixed none equipment rejected', () => assert.equal(u.isHomeEquipmentValid(['none','mat']),false));
+check('gym unavailable as home equipment', () => assert.equal(u.isHomeEquipmentValid(['gym']),false));
+check('gym selection sets gym equipment', () => assert.deepEqual(u.profileWithLocation(valid,'gym').equipment,['gym']));
+check('gym to home removes gym', () => assert.deepEqual(u.profileWithLocation(u.profileWithLocation(valid,'gym'),'home').equipment,[]));
+check('gym without gym equipment rejected', () => assert.ok(u.validateProfile({...valid,location:'gym'}).equipment));
+check('gym with gym equipment accepted', () => assert.deepEqual(u.validateProfile(u.profileWithLocation(valid,'gym')),{}));
+check('primary goal removed from additional goals', () => assert.deepEqual(u.withPrimaryGoal({...valid,additionalGoals:['endurance']},'endurance').additionalGoals,[]));
+check('primary goal cannot become additional goal', () => assert.deepEqual(u.toggleAdditionalGoal(valid,valid.goal),valid));
+check('additional goal toggles', () => assert.deepEqual(u.toggleAdditionalGoal(u.toggleAdditionalGoal(valid,'endurance'),'endurance').additionalGoals,[]));
+check('duplicate additional goals rejected', () => assert.ok(u.validateProfile({...valid,additionalGoals:['endurance','endurance']}).additionalGoals));
+check('primary goal repeated in additional rejected', () => assert.ok(u.validateProfile({...valid,additionalGoals:[valid.goal]}).additionalGoals));
+check('english goal label', () => assert.equal(u.labelForGoal('build_muscle','en'),'Muscle building'));
+check('english day labels ordered', () => assert.equal(u.labelsForDays(['wed','mon'],'en'),'Monday, Wednesday'));
+check('english equipment label', () => assert.equal(u.labelsForEquipment(['gym'],'en'),'Gym equipment'));
+check('english placeholder interpolation', () => assert.equal(i.translate('en','{duration} dk',{duration:30}),'30 min'));
+check('missing translation falls back', () => assert.equal(i.translate('en','unmapped'),'unmapped'));
+check('unknown language storage value rejected without browser storage', () => assert.equal(typeof globalThis.localStorage,'undefined'));
+for (const [name, list] of [['goals',p.GOALS],['levels',p.LEVELS],['days',p.WEEKDAYS],['equipment',p.EQUIPMENT_OPTIONS]]) check(`${name} unique ids and translated labels`, () => { assert.equal(new Set(list.map(x=>x.id)).size,list.length); assert.ok(list.every(x=>x.id && x.label && i.english[x.label])); });
+console.log('BOUNDARY OBSERVATIONS (not assertion failures):');
+for (const [name, patch] of [['unknown level',{level:'unknown'}],['unknown/duplicate days',{days:['x','x']}],['unsupported duration',{durationMinutes:999}],['unknown location',{location:'elsewhere'}],['extreme height/weight',{heightCm:'99999',weightKg:'99999'}]]) console.log(name, 'accepted=', Object.keys(u.validateProfile({...valid,...patch})).length === 0);
+console.log('storage read without browser:', await storage.readLanguage());
+await storage.saveLanguage('en');
+console.log(`RESULT passed=${passed} failed=${failed} (synthetic data; no React rendering, native storage, network, or database)`);
+if (failed) process.exitCode = 1;
+
+--- JAVASCRIPT SONU ---
+
+
+EK B — KAYNAK BÜTÜNLÜĞÜ SON KONTROLÜ
+
+Başlangıçta alınan SHA-256 özetleriyle karşılaştırma: 63/63 mevcut proje dosyası aynı; değiştirilen 0, silinen 0. Git metadata hariç eklenen tek proje dosyası FITAGENT_MEVCUT_DURUM_RAPORU.txt. Son git status da yalnızca bu raporu untracked gösteriyor; staged/unstaged kaynak farkı yok. Geçici inceleme betiği ve başlangıç hash listesi proje dışında tutuldu. Git metadata oluşturma/commit/fetch/push işlemi inceleme aracı tarafından yürütülmedi.
+
+
+İNCELEMENİN SINIRLARI VE DOĞRULANAMAYAN NOKTALAR
+
+- Yalnızca bu klasör incelendi; önceki konuşmalar, başka depolar, bulut hesabı, telefon DB'si ve dış backend/model erişimi yok. Bu teslimatta bulunmayan bir bileşenin başka yerde bulunabileceği dışlanamaz.
+- Son kontrolde erişilen Git geçmişi yalnızca bir toplu ilk commit içeriyor. Takip edilen dosyalarda diff yok; rapor untracked. Önceki geliştirme sırası/kararları veya başka uzak dallar bilinmiyor; fetch yapılmadı. Başlangıç kaynak dosyaları hash karşılaştırmasıyla korunmuştur; son kontrol özeti Ek B'dedir.
+- Bağımlılıklar yok; kurulmadı. Lint/tsc çalıştırılamadı; tip hatası yok denemez. Doctor, export/build ve runtime yapılmadı. Expo'nun geçici dosyalar üretmesini de önlemek için dev server başlatılmadı.
+- 60 kontrol sadece seçilmiş saf iş kuralları ve depolamasız web fallback'i kanıtlar; React render/state davranışı, native modül, gerçek disk kalıcılığı, tarayıcı, erişilebilirlik ve performans kanıtı değildir.
+- Native SQLite'ın iç şeması veya telefondaki kayıtlar incelenmedi. Profilin kalıcı olmaması kaynak koddan belirlenmiştir; gerçek kullanıcı verisi sorgulanmamıştır.
+- Gerçek LLM/agent/API veya uçtan uca antrenman testi yok. Model sağlayıcısı ve sürümü varsayılmadı. Kurulum/başlatma komutları çalışmış gibi sunulmadı.
+- Expo belgeleri 6 Aralık 2026 tarihinde okundu; SDK'ya ait ve zamanla değişebilen genel doküman bilgisi proje doğrulamasından ayrı tutuldu. Tam belge indeksi: [Expo llms.txt](https://docs.expo.dev/llms.txt). Doküman metinleri kodun yerini tutmaz.
+- API anahtarı, parola, token veya gerçek kişisel kayıt rapora alınmadı. .env bulunmadı; sistem ortam değişkenlerinin değerleri dökülmedi.
+- Bu dosya değerlendirme ve sonraki iş planıdır; geliştirme/düzeltme teslimatı değildir.

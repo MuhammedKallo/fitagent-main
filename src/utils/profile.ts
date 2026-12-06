@@ -1,6 +1,7 @@
 import { translate, type Language } from '@/i18n/translations';
 import {
   EQUIPMENT_OPTIONS,
+  DURATIONS,
   GOALS,
   LEVELS,
   WEEKDAYS,
@@ -68,18 +69,27 @@ export function validateProfile(form: ProfileForm): ProfileErrors {
     errors.birthDate = 'Doğum tarihi zorunludur.';
   } else if (!parseBirthDate(form.birthDate)) {
     errors.birthDate = 'Geçerli bir tarih gir: GG.AA.YYYY. Gelecek tarih seçilemez.';
+  } else {
+    const now = new Date();
+    const utcDay = new Date(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const age = ageFromBirthDate(form.birthDate, utcDay);
+    if (age === null || age < 18 || age > 100) errors.birthDate = 'Bu demo 18–100 yaş arası yetişkinler içindir.';
   }
 
   if (form.heightCm.trim().length === 0) {
     errors.heightCm = 'Boy zorunludur.';
   } else if (parsePositiveFiniteNumber(form.heightCm) === null) {
     errors.heightCm = 'Boy pozitif ve geçerli bir sayı olmalıdır.';
+  } else if (Number(form.heightCm.replace(',', '.')) < 100 || Number(form.heightCm.replace(',', '.')) > 250) {
+    errors.heightCm = 'Boy 100–250 cm arasında olmalıdır.';
   }
 
   if (form.weightKg.trim().length === 0) {
     errors.weightKg = 'Kilo zorunludur.';
   } else if (parsePositiveFiniteNumber(form.weightKg) === null) {
     errors.weightKg = 'Kilo pozitif ve geçerli bir sayı olmalıdır.';
+  } else if (Number(form.weightKg.replace(',', '.')) < 30 || Number(form.weightKg.replace(',', '.')) > 300) {
+    errors.weightKg = 'Kilo 30–300 kg arasında olmalıdır.';
   }
 
   if (!GOALS.some(item => item.id === form.goal)) {
@@ -90,19 +100,20 @@ export function validateProfile(form: ProfileForm): ProfileErrors {
     errors.additionalGoals = 'Ek hedefler farklı olmalı ve ana hedefi tekrar etmemeli.';
   }
 
-  if (form.level === null) {
+  if (!LEVELS.some(item => item.id === form.level)) {
     errors.level = 'Bir seviye seçin.';
   }
 
-  if (form.days.length === 0) {
-    errors.days = 'En az bir gün seçin.';
+  if (form.days.length === 0 || new Set(form.days).size !== form.days.length ||
+      form.days.some(day => !WEEKDAYS.some(item => item.id === day))) {
+    errors.days = 'Geçerli ve farklı antrenman günleri seçin.';
   }
 
-  if (form.durationMinutes === null) {
+  if (!DURATIONS.some(item => item === form.durationMinutes)) {
     errors.durationMinutes = 'Antrenman süresini seçin.';
   }
 
-  if (form.location === null) {
+  if (form.location !== 'home' && form.location !== 'gym') {
     errors.location = 'Ev veya spor salonunu seçin.';
   }
   if (form.location === 'home' && !isHomeEquipmentValid(form.equipment)) {
@@ -111,6 +122,7 @@ export function validateProfile(form: ProfileForm): ProfileErrors {
   if (form.location === 'gym' && (form.equipment.length !== 1 || form.equipment[0] !== 'gym')) {
     errors.equipment = 'Spor salonu tercihini yeniden seçin.';
   }
+  if (form.notes.length > 1000) errors.notes = 'Not en fazla 1000 karakter olabilir.';
 
   return errors;
 }
@@ -152,7 +164,7 @@ export function labelsForEquipment(equipment: Equipment[], language: Language = 
     .join(', ');
 }
 
-// Birth date is displayed and held as DD.MM.YYYY; backend mapping can send ISO later.
+// The form holds DD.MM.YYYY; profile-dto.ts handles the API's ISO calendar date.
 export function formatBirthDateInput(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 8);
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join('.');
@@ -177,6 +189,7 @@ export function ageFromBirthDate(value: string, today = new Date()): number | nu
 export function isHomeEquipmentValid(equipment: Equipment[]): boolean {
   const allowed: readonly string[] = EQUIPMENT_OPTIONS.map(item => item.id);
   return equipment.length > 0 && equipment.every(item => allowed.includes(item)) &&
+    new Set(equipment).size === equipment.length &&
     !(equipment.includes('none') && equipment.length > 1);
 }
 export function profileWithLocation(form: ProfileForm, location: 'home' | 'gym'): ProfileForm {
@@ -189,6 +202,7 @@ export function sanitizeName(value: string): string {
 export function validateName(value: string): string | undefined {
   const normalized = value.normalize('NFC').trim().replace(/ +/g, ' ');
   if (!normalized) return 'İsim Soyisim boş bırakılamaz.';
+  if (normalized.length > 100) return 'İsim en fazla 100 karakter olabilir.';
   if (!/^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-][\p{L}\p{M}]+)*$/u.test(normalized)) {
     return 'İsim Soyisim alanında yalnızca harf, kelimeler arasında boşluk, tire veya apostrof kullan.';
   }

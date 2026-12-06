@@ -83,21 +83,26 @@ export function PrimaryButton({
   label,
   onPress,
   variant = 'primary',
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
+  disabled?: boolean;
 }) {
   const { t } = useLanguage();
   const isSecondary = variant === 'secondary';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         isSecondary ? styles.buttonSecondary : styles.buttonPrimary,
         pressed ? styles.pressed : null,
+        disabled ? { opacity: 0.5 } : null,
       ]}>
       <Text style={[styles.buttonText, isSecondary ? styles.buttonTextSecondary : null]}>
         {t(label)}

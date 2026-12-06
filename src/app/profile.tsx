@@ -16,20 +16,31 @@ import {
   WEEKDAYS,
   type ProfileErrors,
 } from '@/types/profile';
+import { ApiError, apiErrorText } from '@/services/api-client';
 import { toggleDay, validateProfile, weeklyDayCount, formatBirthDateInput, ageFromBirthDate, profileWithLocation, toggleEquipment, labelsForEquipment, sanitizeName, validateName, withPrimaryGoal, toggleAdditionalGoal, labelsForAdditionalGoals } from '@/utils/profile';
 
 export default function ProfileScreen() {
   const { t, language } = useLanguage();
-  const { profile, setProfile } = useProfile();
-  const [errors, setErrors] = useState<ProfileErrors>({});
+  const { profile, setProfile, saveProfile, saving, saveError, startNewSession } = useProfile();
+  const [submitted, setSubmitted] = useState(false);
+  const [nameError, setNameError] = useState<string>();
+  // Derive errors from current values: corrected fields never keep stale errors.
+  const errors: ProfileErrors = submitted ? validateProfile(profile) : {};
+  if (nameError) errors.name = nameError;
+  if (saveError instanceof ApiError && saveError.code === 'validation_error') {
+    for (const field of saveError.fields) {
+      if (field in profile) errors[field as keyof ProfileErrors] = 'Bu alan sunucu tarafından kabul edilmedi.';
+    }
+  }
 
-  const goToSummary = () => {
+  const goToSummary = async () => {
     const nextErrors = validateProfile(profile);
-    setErrors(nextErrors);
+    setSubmitted(true);
+    setNameError(undefined);
     if (Object.keys(nextErrors).length > 0) {
       return;
     }
-    router.push('/summary');
+    if (await saveProfile()) router.push('/summary');
   };
 
   return (
@@ -45,10 +56,12 @@ export default function ProfileScreen() {
           onChangeText={(value) => {
             const name = sanitizeName(value);
             setProfile(current => ({ ...current, name }));
-            setErrors(current => ({ ...current, name: name !== value.normalize('NFC')
-              ? 'Sayı ve özel karakterler isim alanına eklenemez.' : validateName(name) }));
+            setNameError(name !== value.normalize('NFC')
+              ? 'Sayı ve özel karakterler isim alanına eklenemez.' : validateName(name));
           }}
           autoCapitalize="words"
+          maxLength={100}
+          editable={!saving}
           error={errors.name}
         />
         <LabeledInput
@@ -57,6 +70,7 @@ export default function ProfileScreen() {
           value={profile.birthDate}
           onChangeText={(value) => setProfile({ ...profile, birthDate: formatBirthDateInput(value) })}
           maxLength={10}
+          editable={!saving}
           keyboardType="number-pad"
           error={errors.birthDate}
         />
@@ -65,6 +79,7 @@ export default function ProfileScreen() {
           label={t("Boy (cm)")}
           placeholder={t("Örn. 175")}
           value={profile.heightCm}
+          editable={!saving}
           onChangeText={(heightCm) => setProfile({ ...profile, heightCm })}
           keyboardType="decimal-pad"
           error={errors.heightCm}
@@ -73,6 +88,7 @@ export default function ProfileScreen() {
           label={t("Kilo (kg)")}
           placeholder={t("Örn. 72,5")}
           value={profile.weightKg}
+          editable={!saving}
           onChangeText={(weightKg) => setProfile({ ...profile, weightKg })}
           keyboardType="decimal-pad"
           error={errors.weightKg}
@@ -184,7 +200,6 @@ export default function ProfileScreen() {
                   selected={profile.equipment.includes(option.id)}
                   onPress={() => {
                     setProfile(current => ({ ...current, equipment: toggleEquipment(current.equipment, option.id) }));
-                    setErrors(current => ({ ...current, equipment: undefined }));
                   }} />
               ))}
             </View>
@@ -195,11 +210,14 @@ export default function ProfileScreen() {
             <Text style={styles.hint}>{t("Ekipmansız ve diğer ekipmanlar birlikte seçilemez.")}</Text>
           </View>
           <FieldError message={errors.equipment} />
-        </> : profile.location === 'gym' ? <Text style={styles.hint}>{t("Spor salonu ekipmanları kullanılabilir kabul edildi. Ayrı ekipman seçimi gerekmiyor.")}</Text> : null}
+        </> : profile.location === 'gym' ? <Text style={styles.hint}>{t("Salon ekipmanları ayrıca bildirilmediği için plan yalnız ekipmansız hareketleri kullanır.")}</Text> : null}
 
         <LabeledInput
           label={t("Kısıt veya kaçınılacak hareket (isteğe bağlı)")}
           value={profile.notes}
+          maxLength={1000}
+          editable={!saving}
+          error={errors.notes}
           onChangeText={(notes) => setProfile({ ...profile, notes })}
           multiline
           textAlignVertical="top"
@@ -207,9 +225,14 @@ export default function ProfileScreen() {
         />
       </Card>
 
-      <Text style={styles.hint}>{t("Bu aşamada bilgilerin kalıcı olarak kaydedilmez.")}</Text>
+      <Text style={styles.hint}>{t('Bu demo 18–100 yaş arası yetişkinler içindir. Boy: 100–250 cm; kilo: 30–300 kg.')}</Text>
+      <Text style={styles.hint}>{t('Profilin bu anonim oturuma bağlı olarak sunucuda saklanır.')}</Text>
+      {saveError ? <FieldError message={apiErrorText(saveError)} /> : null}
+      {saveError instanceof ApiError && (saveError.status === 401 || saveError.code === 'session_server_changed') ? <PrimaryButton variant="secondary"
+        label={t('Yeni anonim oturumla devam et')} onPress={() => { void startNewSession(); }} /> : null}
       {Object.values(errors).some(Boolean) ? <FieldError message={t("Devam etmek için işaretlenen alanları kontrol et.")} /> : null}
-      <PrimaryButton label={t("Profil özetimi gör  →")} onPress={goToSummary} />
+      <PrimaryButton label={t(saving ? 'Profilin kaydediliyor…' : 'Kaydet ve özetimi gör  →')}
+        disabled={saving} onPress={() => { void goToSummary(); }} />
     </FitAgentScreen>
   );
 }

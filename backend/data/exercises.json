@@ -1,0 +1,1194 @@
+[
+  {
+    "id": "bodyweight_squat",
+    "name_tr": "Vücut ağırlığıyla çömelme",
+    "name_en": "Bodyweight squat",
+    "muscle_groups": [
+      "quadriceps",
+      "glutes"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "squat",
+      "knee_extension"
+    ],
+    "instructions_tr": "Ayaklarını omuz genişliğinde aç; kalçanı geriye indirip kontrollü biçimde doğrul.",
+    "instructions_en": "Stand with feet shoulder width apart; lower your hips back, then stand with control."
+  },
+  {
+    "id": "reverse_lunge",
+    "name_tr": "Geri adım hamlesi",
+    "name_en": "Reverse lunge",
+    "muscle_groups": [
+      "quadriceps",
+      "glutes"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "lunge",
+      "knee_extension"
+    ],
+    "instructions_tr": "Bir ayağını geriye alıp iki dizi bük; öndeki ayağınla başlangıca dön.",
+    "instructions_en": "Step one foot back and bend both knees; press through the front foot to return."
+  },
+  {
+    "id": "lateral_lunge",
+    "name_tr": "Yana hamle",
+    "name_en": "Lateral lunge",
+    "muscle_groups": [
+      "quadriceps",
+      "glutes",
+      "hips"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "lunge",
+      "squat"
+    ],
+    "instructions_tr": "Yana geniş adım at; adım attığın dizi bükerken diğer bacağını uzun tut.",
+    "instructions_en": "Step wide to one side; bend the stepping knee while keeping the other leg long."
+  },
+  {
+    "id": "glute_bridge",
+    "name_tr": "Kalça köprüsü",
+    "name_en": "Glute bridge",
+    "muscle_groups": [
+      "glutes",
+      "hamstrings"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_extension",
+      "brace"
+    ],
+    "instructions_tr": "Sırtüstü yatıp dizlerini bük; topuklarından güç alarak kalçanı kaldır ve indir.",
+    "instructions_en": "Lie on your back with bent knees; press through your heels to lift and lower your hips."
+  },
+  {
+    "id": "single_leg_bridge",
+    "name_tr": "Tek bacak kalça köprüsü",
+    "name_en": "Single-leg bridge",
+    "muscle_groups": [
+      "glutes",
+      "hamstrings"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_extension",
+      "balance"
+    ],
+    "instructions_tr": "Sırtüstü yat; bir ayağın yerdeyken diğer bacağı uzatıp kalçanı kaldır.",
+    "instructions_en": "Lie on your back; keep one foot down, extend the other leg, and lift your hips."
+  },
+  {
+    "id": "standing_calf_raise",
+    "name_tr": "Ayakta baldır yükseltme",
+    "name_en": "Standing calf raise",
+    "muscle_groups": [
+      "calves"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "calf_raise",
+      "balance"
+    ],
+    "instructions_tr": "Ayakta topuklarını yavaşça kaldır; kısa duraklayıp kontrollü biçimde indir.",
+    "instructions_en": "Rise onto your toes, pause briefly, and lower your heels with control."
+  },
+  {
+    "id": "wall_push_up",
+    "name_tr": "Duvar şınavı",
+    "name_en": "Wall push-up",
+    "muscle_groups": [
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "push",
+      "brace"
+    ],
+    "instructions_tr": "Duvara ellerini koy; dirseklerini bükerek göğsünü yaklaştır ve geri it.",
+    "instructions_en": "Place hands on a wall; bend your elbows to move closer, then press away."
+  },
+  {
+    "id": "floor_push_up",
+    "name_tr": "Yerde şınav",
+    "name_en": "Floor push-up",
+    "muscle_groups": [
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "push",
+      "brace"
+    ],
+    "instructions_tr": "Ellerini omuz altına koy; gövdeni bir çizgide tutarak alçal ve it.",
+    "instructions_en": "Place hands below shoulders; keep a straight body line as you lower and press up."
+  },
+  {
+    "id": "bird_dog",
+    "name_tr": "Çapraz kol bacak uzatma",
+    "name_en": "Bird dog",
+    "muscle_groups": [
+      "core",
+      "back",
+      "glutes"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "brace",
+      "balance"
+    ],
+    "instructions_tr": "Dört ayakta karşı kol ve bacağı uzat; gövdeyi sabit tutarak geri çek.",
+    "instructions_en": "On hands and knees, extend opposite arm and leg; keep your trunk steady as you return."
+  },
+  {
+    "id": "dead_bug",
+    "name_tr": "Ters mekik uzanışı",
+    "name_en": "Dead bug",
+    "muscle_groups": [
+      "core"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "brace"
+    ],
+    "instructions_tr": "Sırtüstü yat; karşı kol ve bacağı yavaşça açarken belini sabit tut.",
+    "instructions_en": "Lie on your back; slowly extend opposite arm and leg while keeping your back steady."
+  },
+  {
+    "id": "forearm_plank",
+    "name_tr": "Ön kol plankı",
+    "name_en": "Forearm plank",
+    "muscle_groups": [
+      "core",
+      "shoulders"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "brace"
+    ],
+    "instructions_tr": "Ön kollar ve ayak uçlarında dur; kalçanı yükseltmeden gövdeni düz tut.",
+    "instructions_en": "Support yourself on forearms and toes; keep your trunk straight without lifting your hips."
+  },
+  {
+    "id": "side_plank",
+    "name_tr": "Yan plank",
+    "name_en": "Side plank",
+    "muscle_groups": [
+      "core",
+      "shoulders",
+      "hips"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "brace",
+      "balance"
+    ],
+    "instructions_tr": "Bir ön kol üzerinde yana dön; kalçanı kaldırıp gövdeni düz çizgide tut.",
+    "instructions_en": "Turn onto one forearm; lift your hips and keep your body in a straight line."
+  },
+  {
+    "id": "prone_back_extension",
+    "name_tr": "Yüzüstü sırt uzatma",
+    "name_en": "Prone back extension",
+    "muscle_groups": [
+      "back",
+      "glutes"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_extension",
+      "brace"
+    ],
+    "instructions_tr": "Yüzüstü yat; göğsünü hafifçe kaldırıp boynunu uzun tutarak geri indir.",
+    "instructions_en": "Lie face down; lift your chest slightly with a long neck, then lower it."
+  },
+  {
+    "id": "standing_knee_drive",
+    "name_tr": "Ayakta diz çekişi",
+    "name_en": "Standing knee drive",
+    "muscle_groups": [
+      "core",
+      "hips"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "march",
+      "balance"
+    ],
+    "instructions_tr": "Ayakta sırayla bir dizini göğse doğru çek; kollarını doğal biçimde hareket ettir.",
+    "instructions_en": "Alternate lifting each knee toward your chest while moving your arms naturally."
+  },
+  {
+    "id": "mountain_climber",
+    "name_tr": "Dağ tırmanışı",
+    "name_en": "Mountain climber",
+    "muscle_groups": [
+      "core",
+      "shoulders",
+      "hips"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "brace",
+      "march"
+    ],
+    "instructions_tr": "Eller yerde plank pozisyonunda dizlerini sırayla göğse doğru çek.",
+    "instructions_en": "In a hands-down plank, draw your knees toward your chest one at a time."
+  },
+  {
+    "id": "jumping_jack",
+    "name_tr": "Aç kapa sıçrama",
+    "name_en": "Jumping jack",
+    "muscle_groups": [
+      "calves",
+      "shoulders"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "jump"
+    ],
+    "instructions_tr": "Ayaklarını yana açıp kapatırken kollarını eş zamanlı yukarı kaldırıp indir.",
+    "instructions_en": "Jump your feet apart and together while raising and lowering your arms."
+  },
+  {
+    "id": "high_knee_run",
+    "name_tr": "Yerinde yüksek diz koşusu",
+    "name_en": "High-knee run",
+    "muscle_groups": [
+      "hips",
+      "calves",
+      "core"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "march"
+    ],
+    "instructions_tr": "Yerinde koşarken dizlerini sırayla yükselt; ritmi kontrol edebildiğin düzeyde tut.",
+    "instructions_en": "Run in place with alternating raised knees; keep a pace you can control."
+  },
+  {
+    "id": "march_in_place",
+    "name_tr": "Yerinde yürüyüş",
+    "name_en": "March in place",
+    "muscle_groups": [
+      "hips",
+      "calves"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "march"
+    ],
+    "instructions_tr": "Yerinde adımla; dizlerini sırayla kaldırırken dik duruşunu koru.",
+    "instructions_en": "Step in place, lifting your knees alternately while staying upright."
+  },
+  {
+    "id": "skater_step",
+    "name_tr": "Patenci yana adımı",
+    "name_en": "Skater step",
+    "muscle_groups": [
+      "glutes",
+      "hips",
+      "calves"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "step",
+      "balance"
+    ],
+    "instructions_tr": "Yana adım atıp diğer ayağını arkaya geçir; yön değiştirerek devam et.",
+    "instructions_en": "Step sideways and move the other foot behind; repeat in the opposite direction."
+  },
+  {
+    "id": "bear_crawl",
+    "name_tr": "Ayı yürüyüşü",
+    "name_en": "Bear crawl",
+    "muscle_groups": [
+      "core",
+      "shoulders",
+      "quadriceps"
+    ],
+    "difficulty": "advanced",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "brace",
+      "step"
+    ],
+    "instructions_tr": "Dört ayakta dizlerini yerden hafif kaldır; karşı el ve ayağı küçük adımlarla ilerlet.",
+    "instructions_en": "From all fours, hover your knees and move opposite hand and foot forward in small steps."
+  },
+  {
+    "id": "hip_flexor_stretch",
+    "name_tr": "Kalça önü esnetmesi",
+    "name_en": "Hip flexor stretch",
+    "muscle_groups": [
+      "hips",
+      "quadriceps"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "stretch",
+      "lunge"
+    ],
+    "instructions_tr": "Bir dizi yerde öne hamle duruşu al; kalçanı hafifçe öne taşı.",
+    "instructions_en": "Take a half-kneeling lunge position and gently shift your hips forward."
+  },
+  {
+    "id": "cat_cow",
+    "name_tr": "Kedi inek hareketi",
+    "name_en": "Cat-cow",
+    "muscle_groups": [
+      "back",
+      "core"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "stretch"
+    ],
+    "instructions_tr": "Dört ayakta sırtını sırayla yuvarla ve rahatça aç; hareketi yavaş tut.",
+    "instructions_en": "On hands and knees, round and gently extend your back in a slow sequence."
+  },
+  {
+    "id": "thoracic_rotation",
+    "name_tr": "Göğüs omurgası dönüşü",
+    "name_en": "Thoracic rotation",
+    "muscle_groups": [
+      "back",
+      "shoulders"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "rotation"
+    ],
+    "instructions_tr": "Dört ayakta bir elini başının arkasına koy; dirseğini tavana doğru çevir.",
+    "instructions_en": "On hands and knees, place one hand behind your head and rotate the elbow upward."
+  },
+  {
+    "id": "seated_hamstring_stretch",
+    "name_tr": "Oturarak arka bacak esnetmesi",
+    "name_en": "Seated hamstring stretch",
+    "muscle_groups": [
+      "hamstrings"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "stretch"
+    ],
+    "instructions_tr": "Bir bacağını uzatarak otur; sırtını uzun tutup kalçadan hafifçe öne eğil.",
+    "instructions_en": "Sit with one leg extended; keep your back long and hinge forward gently at the hips."
+  },
+  {
+    "id": "standing_calf_stretch",
+    "name_tr": "Ayakta baldır esnetmesi",
+    "name_en": "Standing calf stretch",
+    "muscle_groups": [
+      "calves"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "stretch"
+    ],
+    "instructions_tr": "Bir ayağını geriye al; arka topuğu yerde tutarak duvara doğru eğil.",
+    "instructions_en": "Step one foot back; keep the rear heel down as you lean toward a wall."
+  },
+  {
+    "id": "standing_quad_stretch",
+    "name_tr": "Ayakta ön bacak esnetmesi",
+    "name_en": "Standing quad stretch",
+    "muscle_groups": [
+      "quadriceps"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "stretch",
+      "balance"
+    ],
+    "instructions_tr": "Destek alarak ayakta dur; bir ayağını arkaya çekip ön bacağın esnemesini hisset.",
+    "instructions_en": "Stand with support; draw one foot behind you for a gentle front-thigh stretch."
+  },
+  {
+    "id": "shoulder_circles",
+    "name_tr": "Omuz çemberleri",
+    "name_en": "Shoulder circles",
+    "muscle_groups": [
+      "shoulders"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "rotation"
+    ],
+    "instructions_tr": "Omuzlarını küçük çemberlerle öne ve geriye çevir; boynunu rahat bırak.",
+    "instructions_en": "Roll your shoulders in small circles forward and back, keeping your neck relaxed."
+  },
+  {
+    "id": "hip_circles",
+    "name_tr": "Kalça çemberleri",
+    "name_en": "Hip circles",
+    "muscle_groups": [
+      "hips",
+      "core"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "rotation",
+      "balance"
+    ],
+    "instructions_tr": "Ayakta ellerini beline koy; kalçanla yavaş ve kontrollü çemberler çiz.",
+    "instructions_en": "Stand with hands on hips and trace slow, controlled circles with your hips."
+  },
+  {
+    "id": "single_leg_balance",
+    "name_tr": "Tek ayak dengesi",
+    "name_en": "Single-leg balance",
+    "muscle_groups": [
+      "calves",
+      "hips",
+      "core"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "mobility",
+    "movement_tags": [
+      "balance"
+    ],
+    "instructions_tr": "Bir ayağını hafifçe kaldır; sabit bir noktaya bakarak dengede kal.",
+    "instructions_en": "Lift one foot slightly and focus on a fixed point while balancing."
+  },
+  {
+    "id": "chair_step_up",
+    "name_tr": "Sehpaya çıkış",
+    "name_en": "Bench step-up",
+    "muscle_groups": [
+      "quadriceps",
+      "glutes",
+      "calves"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "bench"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "step",
+      "knee_extension"
+    ],
+    "instructions_tr": "Sağlam bir sehpaya tek ayakla çık; kontrollü inip bacak değiştir.",
+    "instructions_en": "Step onto a stable bench with one foot; step down carefully and switch legs."
+  },
+  {
+    "id": "dumbbell_goblet_squat",
+    "name_tr": "Dambıl göğüste çömelme",
+    "name_en": "Dumbbell goblet squat",
+    "muscle_groups": [
+      "quadriceps",
+      "glutes"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "squat",
+      "knee_extension"
+    ],
+    "instructions_tr": "Dambılı göğsüne yakın tut; kalçanı indirip ayaklarınla yukarı it.",
+    "instructions_en": "Hold a dumbbell near your chest; lower your hips and press through your feet to rise."
+  },
+  {
+    "id": "dumbbell_romanian_deadlift",
+    "name_tr": "Dambıl ile kalça menteşesi",
+    "name_en": "Dumbbell Romanian deadlift",
+    "muscle_groups": [
+      "hamstrings",
+      "glutes",
+      "back"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_hinge"
+    ],
+    "instructions_tr": "Dambılları bacaklarına yakın tut; kalçanı geriye gönderip dik konuma dön.",
+    "instructions_en": "Keep dumbbells near your legs; move your hips back, then return to standing."
+  },
+  {
+    "id": "dumbbell_bent_over_row",
+    "name_tr": "Dambıl eğilerek çekiş",
+    "name_en": "Dumbbell bent-over row",
+    "muscle_groups": [
+      "back",
+      "biceps"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull",
+      "hip_hinge"
+    ],
+    "instructions_tr": "Kalçadan öne eğil; dambılları gövdene doğru çekip yavaşça indir.",
+    "instructions_en": "Hinge at the hips; pull dumbbells toward your torso and lower them slowly."
+  },
+  {
+    "id": "dumbbell_floor_press",
+    "name_tr": "Yerde dambıl itişi",
+    "name_en": "Dumbbell floor press",
+    "muscle_groups": [
+      "chest",
+      "triceps"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "push"
+    ],
+    "instructions_tr": "Sırtüstü yerde yat; dambılları göğüs üstüne itip dirseklerini yere yaklaştır.",
+    "instructions_en": "Lie on your back; press dumbbells above your chest, then lower elbows toward the floor."
+  },
+  {
+    "id": "dumbbell_overhead_press",
+    "name_tr": "Dambıl baş üstü itiş",
+    "name_en": "Dumbbell overhead press",
+    "muscle_groups": [
+      "shoulders",
+      "triceps"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "push"
+    ],
+    "instructions_tr": "Dambılları omuz hizasında tut; baş üstüne itip kontrollü indir.",
+    "instructions_en": "Hold dumbbells at shoulder height; press overhead and lower with control."
+  },
+  {
+    "id": "dumbbell_reverse_lunge",
+    "name_tr": "Dambıllı geri adım hamlesi",
+    "name_en": "Dumbbell reverse lunge",
+    "muscle_groups": [
+      "quadriceps",
+      "glutes"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "lunge"
+    ],
+    "instructions_tr": "Dambılları yanlarında tut; bir ayağınla geri adım atıp başlangıca dön.",
+    "instructions_en": "Hold dumbbells at your sides; step one foot back, then return to standing."
+  },
+  {
+    "id": "dumbbell_biceps_curl",
+    "name_tr": "Dambıl kol bükme",
+    "name_en": "Dumbbell biceps curl",
+    "muscle_groups": [
+      "biceps"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull"
+    ],
+    "instructions_tr": "Dirseklerini gövdene yakın tut; dambılları yukarı büküp yavaşça indir.",
+    "instructions_en": "Keep elbows near your sides; curl dumbbells up, then lower slowly."
+  },
+  {
+    "id": "dumbbell_triceps_extension",
+    "name_tr": "Dambıl arka kol uzatma",
+    "name_en": "Dumbbell triceps extension",
+    "muscle_groups": [
+      "triceps"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "push"
+    ],
+    "instructions_tr": "Dambılı başının üstünde tut; dirseklerini büküp tekrar uzat.",
+    "instructions_en": "Hold a dumbbell overhead; bend your elbows, then extend them again."
+  },
+  {
+    "id": "dumbbell_farmer_carry",
+    "name_tr": "Dambıl çift taraflı taşıma",
+    "name_en": "Dumbbell farmer carry",
+    "muscle_groups": [
+      "core",
+      "shoulders",
+      "back"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "dumbbell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "carry",
+      "brace"
+    ],
+    "instructions_tr": "İki dambılı yanında tut; gövdeni dik koruyarak kısa adımlarla yürü.",
+    "instructions_en": "Hold two dumbbells at your sides and walk with short steps and an upright trunk."
+  },
+  {
+    "id": "dumbbell_bench_press",
+    "name_tr": "Sehpada dambıl itişi",
+    "name_en": "Dumbbell bench press",
+    "muscle_groups": [
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "push"
+    ],
+    "instructions_tr": "Sehpaya sırtüstü uzan; dambılları yukarı itip göğüs yanına kontrollü indir.",
+    "instructions_en": "Lie on a bench; press dumbbells up, then lower them beside your chest with control."
+  },
+  {
+    "id": "band_seated_row",
+    "name_tr": "Direnç bandıyla oturarak çekiş",
+    "name_en": "Band seated row",
+    "muscle_groups": [
+      "back",
+      "biceps"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "resistance_band"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull"
+    ],
+    "instructions_tr": "Bacakların uzanmış oturup bandı ayaklarının çevresine geçir; uçları gövdene çek.",
+    "instructions_en": "Sit with legs extended and band around your feet; pull the ends toward your torso."
+  },
+  {
+    "id": "band_pull_apart",
+    "name_tr": "Direnç bandı açışı",
+    "name_en": "Band pull-apart",
+    "muscle_groups": [
+      "shoulders",
+      "back"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "resistance_band"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull"
+    ],
+    "instructions_tr": "Bandı göğüs önünde tut; kollarını yana açarak bandı ger ve geri topla.",
+    "instructions_en": "Hold a band in front of your chest; pull your arms apart and return slowly."
+  },
+  {
+    "id": "band_lateral_walk",
+    "name_tr": "Direnç bandıyla yana yürüyüş",
+    "name_en": "Band lateral walk",
+    "muscle_groups": [
+      "glutes",
+      "hips"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "resistance_band"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "step"
+    ],
+    "instructions_tr": "Bandı dizlerinin üstüne yerleştir; dizleri hafif büküp yana küçük adımlar at.",
+    "instructions_en": "Place a band above your knees; soften the knees and take small sideways steps."
+  },
+  {
+    "id": "band_good_morning",
+    "name_tr": "Direnç bandıyla öne eğilme",
+    "name_en": "Band good morning",
+    "muscle_groups": [
+      "hamstrings",
+      "glutes"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "resistance_band"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_hinge"
+    ],
+    "instructions_tr": "Bandın üstüne basıp diğer ucunu omuzlarına al; kalçadan eğilip doğrul.",
+    "instructions_en": "Stand on a band with its other end over your shoulders; hinge at the hips and rise."
+  },
+  {
+    "id": "band_biceps_curl",
+    "name_tr": "Direnç bandıyla kol bükme",
+    "name_en": "Band biceps curl",
+    "muscle_groups": [
+      "biceps"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "resistance_band"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull"
+    ],
+    "instructions_tr": "Bandın üstüne bas; dirseklerini sabit tutarak uçları yukarı çek.",
+    "instructions_en": "Stand on a band and pull its ends upward while keeping your elbows still."
+  },
+  {
+    "id": "kettlebell_deadlift",
+    "name_tr": "Kettlebell yerden kaldırma",
+    "name_en": "Kettlebell deadlift",
+    "muscle_groups": [
+      "glutes",
+      "hamstrings",
+      "back"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "kettlebell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_hinge"
+    ],
+    "instructions_tr": "Kettlebell'i ayakların arasında tut; kalçadan eğilip bacaklarınla doğrul.",
+    "instructions_en": "Set a kettlebell between your feet; hinge at the hips and stand through your legs."
+  },
+  {
+    "id": "kettlebell_swing",
+    "name_tr": "Kettlebell savuruşu",
+    "name_en": "Kettlebell swing",
+    "muscle_groups": [
+      "glutes",
+      "hamstrings",
+      "core"
+    ],
+    "difficulty": "advanced",
+    "required_equipment": [
+      "kettlebell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "hip_hinge"
+    ],
+    "instructions_tr": "Kettlebell'i bacakların arasından kalça hareketiyle öne savur; kollarını rahat tut.",
+    "instructions_en": "Swing the kettlebell forward using a hip hinge; let your arms follow the motion."
+  },
+  {
+    "id": "kettlebell_suitcase_carry",
+    "name_tr": "Tek taraflı kettlebell taşıma",
+    "name_en": "Kettlebell suitcase carry",
+    "muscle_groups": [
+      "core",
+      "shoulders"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "kettlebell"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "carry",
+      "anti_rotation"
+    ],
+    "instructions_tr": "Kettlebell'i tek yanında taşı; gövdeni yana eğmeden kısa adımlarla yürü.",
+    "instructions_en": "Carry a kettlebell on one side; walk in short steps without leaning sideways."
+  },
+  {
+    "id": "rope_basic_skip",
+    "name_tr": "Temel ip atlama",
+    "name_en": "Basic rope skip",
+    "muscle_groups": [
+      "calves",
+      "shoulders"
+    ],
+    "difficulty": "beginner",
+    "required_equipment": [
+      "jump_rope"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "jump"
+    ],
+    "instructions_tr": "İpi bileklerinle çevir; her dönüşte küçük bir sıçrama yap.",
+    "instructions_en": "Turn the rope with your wrists and make a small jump on each pass."
+  },
+  {
+    "id": "rope_alternate_step",
+    "name_tr": "İple dönüşümlü adım",
+    "name_en": "Alternating rope step",
+    "muscle_groups": [
+      "calves",
+      "hips"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "jump_rope"
+    ],
+    "locations": [
+      "home",
+      "gym"
+    ],
+    "exercise_type": "cardio",
+    "movement_tags": [
+      "jump",
+      "march"
+    ],
+    "instructions_tr": "İpi çevirirken ayaklarını sırayla hafifçe kaldırarak ritim tut.",
+    "instructions_en": "Turn the rope while lifting your feet alternately in a steady rhythm."
+  },
+  {
+    "id": "pull_up",
+    "name_tr": "Barfiks",
+    "name_en": "Pull-up",
+    "muscle_groups": [
+      "back",
+      "biceps"
+    ],
+    "difficulty": "advanced",
+    "required_equipment": [
+      "pull_up_bar"
+    ],
+    "locations": [
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull"
+    ],
+    "instructions_tr": "Barı üstten kavra; gövdeni yukarı çekip kontrollü biçimde indir.",
+    "instructions_en": "Grip the bar from above; pull your body upward and lower with control."
+  },
+  {
+    "id": "hanging_knee_raise",
+    "name_tr": "Asılı diz çekişi",
+    "name_en": "Hanging knee raise",
+    "muscle_groups": [
+      "core",
+      "hips"
+    ],
+    "difficulty": "advanced",
+    "required_equipment": [
+      "pull_up_bar"
+    ],
+    "locations": [
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "brace",
+      "knee_flexion"
+    ],
+    "instructions_tr": "Barda asılı dur; dizlerini göğsüne doğru çekip yavaşça indir.",
+    "instructions_en": "Hang from the bar; draw your knees toward your chest and lower slowly."
+  },
+  {
+    "id": "band_assisted_pull_up",
+    "name_tr": "Bant destekli barfiks",
+    "name_en": "Band-assisted pull-up",
+    "muscle_groups": [
+      "back",
+      "biceps"
+    ],
+    "difficulty": "intermediate",
+    "required_equipment": [
+      "pull_up_bar",
+      "resistance_band"
+    ],
+    "locations": [
+      "gym"
+    ],
+    "exercise_type": "strength",
+    "movement_tags": [
+      "pull"
+    ],
+    "instructions_tr": "Bandı bara sabitleyip ayağını desteğe al; yukarı çekip kontrollü in.",
+    "instructions_en": "Secure a band to the bar and place a foot in it; pull up and lower with control."
+  }
+]

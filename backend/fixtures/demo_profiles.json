@@ -1,0 +1,20 @@
+[
+  {
+    "case": "home_dumbbell_mat_45",
+    "profile": {
+      "name": "Demo User", "birthDate": "1990-04-15", "heightCm": 175.5, "weightKg": 72.5,
+      "goal": "general_fitness", "additionalGoals": [], "level": "beginner",
+      "days": ["mon", "wed", "fri"], "durationMinutes": 45,
+      "location": "home", "equipment": ["dumbbell", "mat"], "notes": ""
+    }
+  },
+  {
+    "case": "home_no_equipment_15",
+    "profile": {
+      "name": "Demo User", "birthDate": "1990-04-15", "heightCm": 175.5, "weightKg": 72.5,
+      "goal": "general_fitness", "additionalGoals": [], "level": "beginner",
+      "days": ["mon", "wed", "fri"], "durationMinutes": 15,
+      "location": "home", "equipment": ["none"], "notes": ""
+    }
+  }
+]

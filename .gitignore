@@ -53,3 +53,16 @@ example
 !.env.example
 *.jks
 *.keystore
+
+# Python and local backend data
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.sqlite
+*.sqlite3
+*.db
+*.db-*
+*.sqlite3-*
+backend/data/*
+!backend/data/exercises.json

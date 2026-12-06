@@ -1,0 +1,13 @@
+{
+  "generated_at": "2026-12-06T19:29:29.517971+00:00",
+  "evidence_type": "live_groq_attempt",
+  "mode": "groq",
+  "live_groq_verified": false,
+  "live_generation_verified": false,
+  "live_revision_verified": false,
+  "profile_case": "home_dumbbell_mat_45",
+  "checks": [],
+  "events": [],
+  "status": "not_verified",
+  "reason": "missing_groq_key"
+}

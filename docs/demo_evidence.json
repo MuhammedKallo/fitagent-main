@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-12-06T19:29:29.454365+00:00",
+  "evidence_type": "rule_based",
+  "mode": "rule_based",
+  "live_groq_verified": false,
+  "live_generation_verified": false,
+  "live_revision_verified": false,
+  "profile_case": "home_dumbbell_mat_45",
+  "checks": [
+    "profile_saved",
+    "plan_generated_validated_and_saved",
+    "completed_skipped_and_score_saved",
+    "evaluation_error_preserved_plan",
+    "profile_plan_history_restored_after_restart"
+  ],
+  "events": [
+    "plan_final_validation valid=True mode=rule_based",
+    "agent_start prompt=workout-revision-v1",
+    "agent_request call=1 forwarded_tool_results=0",
+    "revision_failed code=groq_not_configured"
+  ],
+  "generated_by": "rule_based",
+  "revision": {
+    "error_code": "groq_not_configured",
+    "status": 503
+  },
+  "status": "passed"
+}
