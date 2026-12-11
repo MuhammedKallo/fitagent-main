@@ -42,34 +42,25 @@ class FakeRevision:
             if self.barrier:
                 self.barrier.wait(timeout=10)
             if self.mode == 'bypass':
-                return {'content': json.dumps({'decision': 'keep', 'history_token': 'invented', 'plan': None})}
+                return {'content': json.dumps({'decision': 'keep', 'history_token': 'invented', 'draft_id': None})}
             return call('get_workout_progress', {'owner': 'forged'} if self.mode == 'bad_args' else {})
         history = tool_result(messages, 'get_workout_progress')
         if self.mode == 'keep':
-            return {'content': json.dumps({'decision': 'keep', 'history_token': history['history_token'], 'plan': None})}
+            return {'content': json.dumps({'decision': 'keep', 'history_token': history['history_token'], 'draft_id': None})}
         if step == 2:
             return call('search_exercises', {'limit': 50})
         if step == 3:
-            return call('create_workout_schedule', {'candidate_ids': [item['id'] for item in tool_result(messages, 'search_exercises')['items']]})
+            ids = [item['id'] for item in tool_result(messages, 'search_exercises')['items']]
+            return call('create_workout_schedule', {'candidate_ids': ids if self.mode == 'unchanged' else ids[:3]})
         if step == 4:
-            self.draft = tool_result(messages, 'create_workout_schedule')['plan']
-            if self.mode == 'unchanged':
-                self.draft = json.loads(messages[1]['content'])['current_plan']
-            else:
-                for day in self.draft['days']:
-                    day['exercises'][0]['sets'] = max(1, day['exercises'][0]['sets'] - 1)
-                    total = day['warmup_seconds'] + day['cooldown_seconds']
-                    for index, item in enumerate(day['exercises']):
-                        movement = item['repetitions'] * 4 if item.get('repetitions') is not None else item['duration_seconds']
-                        total += item['sets'] * movement + (item['sets'] - (index == len(day['exercises']) - 1)) * item['rest_seconds']
-                    day['estimated_total_seconds'] = total
-            return call('validate_workout_plan', {'plan': self.draft})
+            self.draft = tool_result(messages, 'create_workout_schedule')['draft_id']
+            return call('validate_workout_plan', {'draft_id': self.draft})
         if self.before_final:
             callback, self.before_final = self.before_final, None
             callback()
         if self.mode == 'invalid':
-            self.draft['days'][0]['exercises'][0]['exercise_id'] = f'unknown_{step}'
-        return {'content': json.dumps({'decision': 'revise', 'history_token': history['history_token'], 'plan': self.draft})}
+            self.draft = 'draft_' + '0' * 32
+        return {'content': json.dumps({'decision': 'revise', 'history_token': history['history_token'], 'draft_id': self.draft})}
 
 
 @pytest.fixture
@@ -127,7 +118,7 @@ def test_revision_diff_old_records_and_idempotent_replay(client, setup):
     new = result['plan']
     assert result['decision'] == 'revise' and new['id'] != old['id'] and new['generated_by'] == 'llm_agent'
     assert result['previous_plan_id'] == old['id']
-    assert any(change['field'] == 'sets' and change['after'] < change['before'] for change in result['changes'])
+    assert any(change['field'] == 'exercise_removed' for change in result['changes'])
     assert client.get(f"/plans/{old['id']}", headers=headers).json() == old
     assert client.get(f"/plans/{new['id']}/version", headers=headers).json()['previous_plan_id'] == old['id']
     assert client.get(f"/plans/{old['id']}/version", headers=headers).json()['is_active'] is False
@@ -156,9 +147,13 @@ def test_pain_and_insufficient_history_stop_before_model(client, setup):
 
 
 @pytest.mark.parametrize('mode', ['unchanged', 'invalid', 'bypass', 'bad_args'])
-def test_unchanged_or_invalid_draft_never_adds_version(client, setup, mode):
+def test_unchanged_or_invalid_draft_never_adds_version(client, setup, mode, monkeypatch):
     headers, old, _ = setup
     install(client, FakeRevision(mode))
+    if mode == 'unchanged':
+        from backend.app.plans import WorkoutPlan
+        monkeypatch.setattr('backend.app.workout_agent.create_workout_schedule',
+                            lambda *args, **kwargs: WorkoutPlan.model_validate(old))
     response = client.post(f"/plans/{old['id']}/revise", headers=headers)
     if mode == 'unchanged':
         assert response.status_code == 200 and response.json()['reason_code'] == 'unchanged'
@@ -264,7 +259,7 @@ def test_prompt_comparison_changes_only_system_prompt_not_tools_or_input():
             return super().complete(messages=messages, tools=tools, timeout=timeout)
     clients = []
     profile = ProfileInput.model_validate(DEMO_PROFILE)
-    for prompt in ('workout_basic_v1.txt', 'workout_agent_v1.txt'):
+    for prompt in ('workout_basic_v2.txt', 'workout_agent_v2.txt'):
         fake = ProtocolFake()
         plan = generate_agent_plan(profile, load_catalog(), avoid_movement_tags=[], client=fake,
                                    timeout_seconds=20, prompt_override=BACKEND_DIR / 'prompts' / prompt)

@@ -1,6 +1,29 @@
 # FitAgent — profil API'si, egzersiz kataloğu ve haftalık plan
 
-Güncel Groq tanısı: üçüncü istekte **TPM 8000 / HTTP 429 / Retry-After 1 saniye** canlı doğrulandı. Araç sonuçları küçültüldü; sonraki canlı denemede üçüncü istek **400 `tool_use_failed`** ile durdu. Tam canlı plan akışı henüz başarılı değil. Güvenli log alanları, önce/sonra ölçümleri ve **209 backend testi** sonucu: [Groq limit raporu](docs/GROQ_LIMIT_DOGRULAMA.md). Aşağıdaki anahtar eksikliği ve 195 test bilgileri önceki demo çalışmasının tarihli kayıtlarıdır.
+Son token azaltma değişikliği **henüz test edilmedi ve canlı Groq ile denenmedi** (kullanıcı isteği). Önceki 225 test ve canlı başarı aşağıdaki önceki sürüme aittir. Güncel ayarlar:
+
+```dotenv
+GROQ_CANDIDATE_LIMIT=12
+GROQ_SEARCH_TOKENS=1024
+GROQ_SCHEDULE_TOKENS=2048
+GROQ_VALIDATE_TOKENS=1024
+GROQ_HISTORY_TOKENS=512
+GROQ_FINAL_TOKENS=512
+```
+
+Bunlar `backend/.env.example` içinde tanımlıdır; mevcut `backend/.env` değiştirilmedi. Aday sınırı 3..50, çıktı bütçeleri 128..8192 aralığındadır. Aynı Groq modeli kullanılır. Çıktı bütçesi modelin muhakeme tokenlarını da kapsayabilir; yeterliliği bu değişiklikte ölçülmedi. `finish_reason=length` kayıt yapılmadan `groq_output_truncated` ile durur.
+
+Agent araması mevcut Python ortam/ekipman/seviye/hareket/kas filtrelerini tüm katalogda uygular; ardından en az temsil edilen birincil kas grubunu, yeni kas kapsamını ve yeni hareket türünü tercih ederek sabit sıralı aday seçer. Son eşitlik mevcut hedef/ID sırasıyla çözülür. En fazla ayarlanan aday sayısı modele döner; kısıtlar veya aday sınırı plan üretilemediğinde otomatik genişletilmez. Kişisel veri istemeyen public `GET /exercises` davranışı değişmedi.
+
+Modele adayların yalnız ID/kas grupları/türü, taslağın `draft_id` ve kısa süre/set/sayı özeti gider. Tam katalog, tam plan şeması, tam haftalık taslak, reçeteler ve aramadaki hareket etiketleri gönderilmez. Revizyon da tam eski plan yerine kısa özet alır; karar/history_token alanları korunur. Doğrulama sonucu yalnız başarı ve gerekirse kısa hata kodlarıdır. Araç sırası arama → planlama → doğrulama şeklindedir (revizyonda önce geçmiş); her istekte yalnız o aşamanın aracı sunulur. Başarılı doğrulama sonrası final isteğinde `tools` ve `tool_choice` gönderilmez. Python araçları, çalışmaya özel tam taslak, bağımsız son doğrulama ve tam API plan yanıtı korunur; HTTP retry veya sessiz fallback eklenmedi. Araç eşleştirme ve çıktı bütçeleri [Groq API sözleşmesine](https://console.groq.com/docs/api-reference) göre düzenlendi.
+
+
+Bu token azaltma adımında değişen dosyalar: `backend/app/{config,workout_agent,groq_client}.py`, `backend/.env.example`, `backend/prompts/workout_{agent,basic,revision}_v2.txt`, `backend/scripts/{compare_prompts,check_groq_draft_flow}.py`, `backend/tests/{test_agent,test_groq_limits,test_revisions,test_draft_protocol}.py`, `README.md`, `docs/PROMPT_KARSILASTIRMA.md`, `docs/GROQ_ARAC_DOGRULAMA.md`. Test dosyaları yeni sözleşmeye uyarlandı ve aday çeşitliliği/final istek sözleşmesi kontrolleri eklendi; bu adımda çalıştırılmadı.
+
+
+11 Aralık 2026: `draft_id` protokolüyle **tek canlı Groq API akışı geçti**: üçüncü model isteği → gerçek Python doğrulama aracı → dördüncü istek/final → bağımsız son doğrulama → geçici SQLite'a kayıt → API'den aynı planı okuma. **225 backend testi**, lint ve TypeScript başarılı. Ayrıntılar ve güvenli kanıt: [araç protokolü raporu](docs/GROQ_ARAC_DOGRULAMA.md). Bu canlı üretim testi mobil cihaz veya canlı revizyon testi değildir.
+
+Önceki **TPM 8000 / HTTP 429 / Retry-After 1 saniye** bulgusu [limit raporunda](docs/GROQ_LIMIT_DOGRULAMA.md) korunur. Sonraki eski denemelerde görülen `400 tool_use_failed` ayrı bir hatadır; yeni başarılı koşu hesap limitini kaldırmaz. Aşağıdaki 6 Aralık anahtar eksikliği ve test sayıları tarihli kayıtlardır.
 
 ## 6 Aralık 2026: yerel ders demosu
 
@@ -97,7 +120,7 @@ Kurulum ayrımı resmi [Expo ortam kurulumu](https://docs.expo.dev/get-started/s
 | Gerçek keep/revise kararı | `workout_agent.py:AgentRevisionDecision`, `revisions.py:revise_plan` |
 | Sunucu güvenlik kuralları | `revisions.py:revise_plan` ağrı, geçmiş, profil/geri bildirim snapshot kontrolleri |
 | Atomik sürüm ve tekrar gönderim | `models.py:PlanState/PlanVersion`, `revisions.py` CAS işlemi, `workouts.py:save_feedback` upsert |
-| Prompt tasarımı | `backend/prompts/workout_basic_v1.txt`, `workout_agent_v1.txt`, `workout_revision_v1.txt` |
+| Prompt tasarımı | `backend/prompts/workout_basic_v2.txt`, `workout_agent_v2.txt`, `workout_revision_v2.txt` |
 | Sabit koşullarla karşılaştırma | `backend/scripts/compare_prompts.py:main`; aynı profiller/model/araçlar/validator |
 | Mobil API, yüklenme ve hatalar | `src/services/plan-service.ts`, `workout-service.ts`, `src/components/fitagent/plan-revision.tsx` |
 | Kalıcılık kanıtı | `backend/scripts/lesson_demo.py:main`, `scripts/smoke-web.mjs --lesson` |
@@ -380,9 +403,9 @@ Plan üretim agent'ının üç aracı vardır. Revizyon akışında bunlara `get
 
 Her çağrıda araç adı, JSON argümanları ve alanlar kontrol edilir. Ek alanlar reddedilir; dinamik `eval`/import veya modelin istediği başka fonksiyon yürütülmez. Model günleri, günlük süreyi, ortamı, seviyeyi, ekipmanı veya kaçınılan hareketleri araç parametreleriyle değiştiremez. Değiştirilmiş nihai taslak da aynı profil/katalog doğrulamasından geçemez. ID, tarih ve `generated_by` sunucuya aittir. Araçlar kayıt yazmaz; yalnız başarılı son yanıt kaydedilir.
 
-Modele yalnız ana hedef, seviye, seçili günler, günlük süre, ortam, ekipman ve açıkça gönderilen kaçınılan hareket etiketleri ile şemalar/adaylar gönderilir. Ad, tam doğum tarihi, boy/kilo, oturum bilgisi ve serbest not gönderilmez. Sistem prompt'u ayrı `backend/prompts/workout_agent_v1.txt` dosyasıdır; sürüm `workout-agent-v1`. Planlama verisi ayrı `user` mesajında JSON olarak gönderilir. Sunucu yalnız izinli araç adı, doğrulama sonucu, çağrı/deneme sayıları, prompt sürümü ve sabit hata kodlarını `fitagent.agent` logger'ına yazar; anahtar, gövde, model muhakemesi ve kişisel veri loglanmaz.
+Modele yalnız ana hedef, seviye, seçili günler, günlük süre, ortam, ekipman ve açıkça gönderilen kaçınılan hareket etiketleri ile şemalar/adaylar gönderilir. Ad, tam doğum tarihi, boy/kilo, oturum bilgisi ve serbest not gönderilmez. Sistem prompt'u ayrı `backend/prompts/workout_agent_v2.txt` dosyasıdır; sürüm `workout-agent-v2`. Planlama verisi ayrı `user` mesajında JSON olarak gönderilir. Sunucu yalnız izinli araç adı, doğrulama sonucu, çağrı/deneme sayıları, prompt sürümü ve sabit hata kodlarını `fitagent.agent` logger'ına yazar; anahtar, gövde, model muhakemesi ve kişisel veri loglanmaz.
 
-Döngü en fazla **3 farklı plan taslağını** değerlendirir; aynı taslağın araçta ve nihai yanıtta yeniden doğrulanması yeni taslak sayılmaz. Ayrıca en fazla 3 nihai yanıt, 12 model isteği, 20 araç çağrısı ve 120 saniye bütçesi vardır. HTTP istekleri otomatik tekrar edilmez. Model arama, planlayıcı ve doğrulama araçlarını gerçekten çağırmadan başarı dönemez. Son yanıt JSON'u plan şemasından ve Python doğrulayıcısından tekrar geçer; endpoint kaydetmeden hemen önce bir kez daha doğrular. Başarısız Groq isteğinde kural tabanlı moda otomatik geçiş yoktur.
+Döngü en fazla **3 farklı plan taslağını** değerlendirir; aynı taslağın araçta ve nihai yanıtta yeniden doğrulanması yeni taslak sayılmaz. Ayrıca en fazla 3 nihai yanıt, 12 model isteği, 20 araç çağrısı ve 120 saniye bütçesi vardır. HTTP istekleri otomatik tekrar edilmez. Model arama, planlayıcı ve doğrulama araçlarını gerçekten çağırmadan başarı dönemez. Modelin son yanıtı yalnız doğrulanmış `draft_id` içerir. Tam taslak, o agent çağrısının özel belleğinden çözülür; modelin plan gövdesini yeniden yazması gerekmez. Bilinmeyen/başka çalışmaya ait ID reddedilir. Tam plan şema ve bağımsız Python doğrulamasından tekrar geçer; endpoint kaydetmeden hemen önce bir kez daha doğrular. Mobil/API yanıtı tam plan olmaya devam eder. Başarısız Groq isteğinde kural tabanlı moda otomatik geçiş yoktur.
 
 | HTTP / kod | Anlamı |
 | --- | --- |
@@ -628,14 +651,14 @@ Egzersiz kataloğu ve arama için `python -m pytest backend/tests -q` sonucunda 
 - `backend/tests/test_api.py`: izole SQLite testleri.
 - `backend/tests/test_exercises.py`: katalog, arama ve HTTP parametre testleri.
 - `backend/app/plans.py`, `plan_routes.py`: plan şeması, mevcut Python planlayıcısı/doğrulayıcısı ve oturuma bağlı API.
-- `backend/app/groq_client.py`, `workout_agent.py`, `backend/prompts/workout_agent_v1.txt`: Groq HTTP adapter'ı, sınırlı araç döngüsü ve sürümlü prompt.
+- `backend/app/groq_client.py`, `workout_agent.py`, `backend/prompts/workout_agent_v2.txt`: Groq HTTP adapter'ı, sınırlı araç döngüsü ve sürümlü prompt.
 - `backend/tests/test_agent.py`, `backend/scripts/smoke_groq.py`: sahte istemci testleri ve ayrı canlı deneme komutu.
 - `src/services/`: merkezi API, platform session deposu ve profil servisi.
 - `src/services/plan-service.ts`, `src/types/workout-plan.ts`: gerçek backend plan sözleşmesi, toplu katalog okuma ve oturuma bağlı son plan ID'si.
 - `src/context/plan-context.tsx`, `src/components/fitagent/plan-actions.tsx`, `src/app/plan.tsx`: üretim durumu, özet düğmeleri ve haftalık plan ekranı.
 - `backend/app/workouts.py`, `workout_routes.py`, `backend/tests/test_workouts.py`: atomik sonuç kaydı, sahiplik denetimi, tarih aralığı geçmiş servisi ve haftalık ilerleme.
 - `src/services/workout-service.ts`, `src/types/workout-feedback.ts`, `src/components/fitagent/workout-tracking.tsx`, `tests/workout.test.mjs`: antrenman takibi, tarihler, form ve kayıt/okuma kontrolleri.
-- `backend/app/revisions.py`, `plan_versions.py`, `backend/prompts/workout_revision_v1.txt`: geçmiş özetleme aracı, revision kararı, atomik sürüm kaydı ve gerçek farklar.
+- `backend/app/revisions.py`, `plan_versions.py`, `backend/prompts/workout_revision_v2.txt`: geçmiş özetleme aracı, revision kararı, atomik sürüm kaydı ve gerçek farklar.
 - `src/components/fitagent/plan-revision.tsx`, `src/types/plan-revision.ts`, `tests/revision.test.mjs`: kullanıcı eylemiyle değerlendirme, sonuç, önceki plan erişimi ve servis testleri.
 - `backend/scripts/lesson_demo.py`, `compare_prompts.py`, `backend/fixtures/demo_profiles.json`, `docs/`: kontrollü ders akışı ve kişisel veri içermeyen kanıtlar.
 - `src/types/profile-api.ts`, `src/utils/profile-dto.ts`: form/API sınırı.

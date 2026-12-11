@@ -22,11 +22,11 @@ def main():
     parser.add_argument('--output', type=Path, default=Path('/private/tmp/fitagent-prompt-comparison.json'))
     args = parser.parse_args()
     settings = Settings.from_env()
-    prompts = ['workout_basic_v1.txt', 'workout_agent_v1.txt']
+    prompts = ['workout_basic_v2.txt', 'workout_agent_v2.txt']
     cases = json.loads((BACKEND_DIR / 'fixtures/demo_profiles.json').read_text())
     report = {'generated_at': datetime.now(timezone.utc).isoformat(), 'evidence_type': 'live_groq_comparison',
               'status': 'not_verified', 'model': settings.groq_model,
-              'settings': {'temperature': 0, 'max_completion_tokens': 8192, 'timeout_seconds': settings.groq_timeout_seconds,
+              'settings': {'temperature': 0, 'completion_budgets': settings.completion_budgets(), 'candidate_limit': settings.groq_candidate_limit, 'timeout_seconds': settings.groq_timeout_seconds,
                            'max_model_calls': MAX_MODEL_CALLS, 'max_tool_calls': MAX_TOOL_CALLS,
                            'max_drafts': MAX_PLAN_ATTEMPTS, 'max_agent_seconds': MAX_AGENT_SECONDS},
               'prompts': [f'backend/prompts/{name}' for name in prompts],
@@ -49,7 +49,7 @@ def main():
                                                prompt_override=BACKEND_DIR / 'prompts' / prompt)
                     checked = validate_workout_plan(plan, profile, catalog, avoid_movement_tags=[])
                     codes = {issue.code for issue in checked.errors}
-                    run.update(status='passed' if checked.valid else 'invalid', output_format='plan_schema_valid',
+                    run.update(status='passed' if checked.valid else 'invalid', output_format='draft_reference_and_plan_valid',
                                constraint_checks={name: code not in codes for name, code in {
                                    'equipment': 'equipment_mismatch', 'days': 'missing_day', 'time': 'duration_exceeded',
                                    'location': 'location_mismatch', 'level': 'level_mismatch'}.items()},

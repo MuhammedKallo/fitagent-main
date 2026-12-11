@@ -70,7 +70,7 @@ def test_truncated_output_stops_without_retry_or_logging_content(monkeypatch, ca
     def handler(request):
         nonlocal count
         count += 1
-        assert __import__('json').loads(request.content)['max_completion_tokens'] == 8192
+        assert __import__('json').loads(request.content)['max_completion_tokens'] == 512
         return httpx.Response(200, json={'choices': [{'finish_reason': 'length',
             'message': {'content': 'private truncated plan content'}}]})
     original = httpx.Client
@@ -100,12 +100,12 @@ def test_compact_tools_preserve_seven_day_plan_and_reduce_search_payload():
     assert len(plan.days) == 7 and all(day.exercises for day in plan.days)
     assert validate_workout_plan(plan, profile, catalog).valid
     search = latest_result(fake.requests[1], 'search_exercises')['items']
-    assert all(set(item) == {'id','muscle_groups','exercise_type','movement_tags'} for item in search)
+    assert all(set(item) == {'id','muscle_groups','exercise_type'} for item in search)
     items = search_exercises(catalog, location=profile.location, level=profile.level,
                              equipment=profile.equipment, goal=profile.goal, limit=50)
     old = [dict(summary, exercise_type=item.exercise_type) for summary, item in zip(candidate_summaries(items),items)]
     assert len(json.dumps(search)) < len(json.dumps(old)) * .8
-    draft = latest_result(fake.requests[2], 'create_workout_schedule')['plan']
-    assert len(draft['days']) == 7
-    assert all((item.get('repetitions') is None) != (item.get('duration_seconds') is None)
-               for day in draft['days'] for item in day['exercises'])
+    result = latest_result(fake.requests[2], 'create_workout_schedule')
+    assert 'plan' not in result and len(result['summary']['days']) == 7
+    assert all((item.repetitions is None) != (item.duration_seconds is None)
+               for day in plan.days for item in day.exercises)

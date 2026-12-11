@@ -1,5 +1,7 @@
 # Groq limit tanısı ve araç sonucu küçültme
 
+Bu dosya önceki limit tanısının tarihli kaydıdır. **11 Aralık `draft_id` düzeltmesinden sonra tek canlı API akışı geçti**; üçüncü istek, bağımsız son doğrulama, geçici SQLite kaydı ve GET ayrı doğrulandı. Yeni sonuç: [araç protokolü raporu](GROQ_ARAC_DOGRULAMA.md). Aşağıdaki “henüz geçmedi” ifadeleri eski koşulara aittir.
+
 ## Canlı sonuç
 
 Sentetik `home_dumbbell_mat_45` profiliyle ilk canlı denemede arama ve planlama araçları gerçekten çalıştı. İki araç sonucunun gönderildiği **üçüncü model isteğinde HTTP 429** alındı. Sağlayıcı mesajı açıkça **tokens per minute (TPM)** dedi; güvenli sayısal başlık **8000 token/dakika**, `Retry-After` **1 saniye** bildirdi. TPM başlıklarının her yanıtta bulunması tek başına tanı için kullanılmadı.

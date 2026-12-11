@@ -1,0 +1,4 @@
+FitAgent comparison prompt version: workout-basic-v2 (compact stages)
+
+Create a weekly workout for planning_data using the currently offered Python tools.
+Validate the planner's draft_id, then return only {"draft_id":"<validated ID>"}.

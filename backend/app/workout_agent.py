@@ -19,8 +19,8 @@ from .plans import (PlanGenerationError, PlanIssue, PlanValidationResult, Workou
                     create_workout_schedule, validate_workout_plan)
 from .schemas import ProfileInput
 
-PROMPT_VERSION = "workout-agent-v1"
-PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "workout_agent_v1.txt"
+PROMPT_VERSION = "workout-agent-v2"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "workout_agent_v2.txt"
 MAX_MODEL_CALLS = 12
 MAX_TOOL_CALLS = 20
 MAX_PLAN_ATTEMPTS = 3
@@ -47,7 +47,7 @@ class Arguments(BaseModel):
 
 class SearchArguments(Arguments):
     muscle_groups: list[MuscleGroup] = Field(default_factory=list, max_length=11)
-    limit: int = Field(default=50, ge=1, le=50)
+    limit: int = Field(default=12, ge=3, le=50)
 
 
 class ScheduleArguments(Arguments):
@@ -55,7 +55,17 @@ class ScheduleArguments(Arguments):
 
 
 class ValidateArguments(Arguments):
-    plan: WorkoutPlan
+    draft_id: str = Field(pattern=r"^draft_[0-9a-f]{32}$")
+
+
+class PlanAnswer(ValidateArguments):
+    pass
+
+
+class RevisionAnswer(Arguments):
+    decision: Literal["keep", "revise"]
+    history_token: str
+    draft_id: str | None = None
 
 
 class ProgressArguments(Arguments):
@@ -93,20 +103,63 @@ TOOL_ARGUMENTS = {
 TOOL_DESCRIPTIONS = {
     "search_exercises": "Find eligible exercises under fixed server profile constraints; optionally narrow muscle groups.",
     "create_workout_schedule": "Run the Python planner on distinct IDs previously returned by search_exercises.",
-    "validate_workout_plan": "Independently validate a complete draft against the server profile and full catalog.",
+    "validate_workout_plan": "Validate a server-held draft using only its draft_id from create_workout_schedule.",
 }
 
 
-def tool_schemas(revision: bool = False) -> list[dict]:
+def tool_schemas(revision: bool = False, *, allowed_names: set[str] | None = None,
+                 candidate_limit: int = 12) -> list[dict]:
     arguments = dict(TOOL_ARGUMENTS)
     descriptions = dict(TOOL_DESCRIPTIONS)
     if revision:
         arguments["get_workout_progress"] = ProgressArguments
         descriptions["get_workout_progress"] = "Read server-scoped structured workout feedback. No identity/date parameters. Call this first."
-    return [{"type": "function", "function": {
-        "name": name, "description": descriptions[name],
-        "parameters": schema.model_json_schema(),
-    }} for name, schema in arguments.items()]
+    schemas = []
+    for name, model in arguments.items():
+        if allowed_names is not None and name not in allowed_names:
+            continue
+        parameters = model.model_json_schema()
+        if name == "search_exercises":
+            parameters["properties"]["limit"].update(default=min(12, candidate_limit), maximum=candidate_limit)
+        if name == "create_workout_schedule":
+            parameters["properties"]["candidate_ids"]["maxItems"] = candidate_limit
+        schemas.append({"type": "function", "function": {
+            "name": name, "description": descriptions[name], "parameters": parameters}})
+    return schemas
+
+
+def diverse_candidates(items: list[Exercise], limit: int) -> list[Exercise]:
+    """Select only pre-filtered items; balance primary muscles before rank ties.
+
+    Prefer the least represented primary muscle, then newly covered muscles,
+    then a new exercise type. Original goal/ID search order breaks remaining ties.
+    A smaller limit never loosens eligibility or invents missing muscle groups.
+    """
+    remaining = list(enumerate(items))
+    selected = []
+    counts: dict[str, int] = {}
+    covered: set[str] = set()
+    types: set[str] = set()
+    while remaining and len(selected) < limit:
+        rank, item = min(remaining, key=lambda pair: (
+            counts.get(pair[1].muscle_groups[0], 0),
+            -len(set(pair[1].muscle_groups) - covered),
+            -int(pair[1].exercise_type not in types), pair[0]))
+        remaining.remove((rank, item))
+        selected.append(item)
+        primary = item.muscle_groups[0]
+        counts[primary] = counts.get(primary, 0) + 1
+        covered.update(item.muscle_groups)
+        types.add(item.exercise_type)
+    return selected
+
+
+def plan_summary(plan: WorkoutPlan) -> dict:
+    """No prescriptions, plan metadata or repeated per-day exercise ID lists."""
+    return {"days": {day.day: {"seconds": day.estimated_total_seconds,
+                               "exercises": len(day.exercises),
+                               "sets": sum(item.sets for item in day.exercises)} for day in plan.days},
+            "exercise_ids": sorted({item.exercise_id for day in plan.days for item in day.exercises})}
 
 
 def planning_context(profile: ProfileInput, avoided: list[str]) -> dict:
@@ -123,19 +176,22 @@ def _failure(code: str, status: int = 502) -> APIError:
 def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
                         avoid_movement_tags: list[str], client: GroqClient,
                         timeout_seconds: float, revision: RevisionContext | None = None,
-                        prompt_override: Path | None = None) -> WorkoutPlan | AgentRevisionDecision:
-    prompt_path = prompt_override or (PROMPT_PATH if revision is None else PROMPT_PATH.with_name("workout_revision_v1.txt"))
-    prompt_version = PROMPT_VERSION if revision is None else "workout-revision-v1"
+                        prompt_override: Path | None = None,
+                        candidate_limit: int | None = None) -> WorkoutPlan | AgentRevisionDecision:
+    prompt_path = prompt_override or (PROMPT_PATH if revision is None else PROMPT_PATH.with_name("workout_revision_v2.txt"))
+    prompt_version = PROMPT_VERSION if revision is None else "workout-revision-v2"
     if prompt_override:
         prompt_version = prompt_override.stem.replace('_', '-')
     arguments_by_name = dict(TOOL_ARGUMENTS)
     if revision:
         arguments_by_name["get_workout_progress"] = ProgressArguments
-    context = {"planning_data": planning_context(profile, avoid_movement_tags),
-               "plan_schema": WorkoutPlan.model_json_schema()}
+    if candidate_limit is None:
+        candidate_limit = getattr(getattr(client, "settings", None), "groq_candidate_limit", 12)
+    if type(candidate_limit) is not int or not 3 <= candidate_limit <= 50:
+        raise ValueError("candidate_limit must be between 3 and 50")
+    context = {"planning_data": planning_context(profile, avoid_movement_tags)}
     if revision:
-        context.update(current_plan=revision.current_plan.model_dump(mode="json"),
-                       decision_schema=AgentRevisionDecision.model_json_schema())
+        context["current_plan_summary"] = plan_summary(revision.current_plan)
     messages = [
         {"role": "system", "content": prompt_path.read_text(encoding="utf-8")},
         {"role": "user", "content": compact_json(context)},
@@ -148,6 +204,10 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
     reviewed: dict[str, PlanValidationResult] = {}
     attempts = tool_count = submissions = 0
     history_data = None
+    stage = "history" if revision else "search"
+    # Private to this invocation; no global cache, persistence or cross-run lookup.
+    drafts: dict[str, WorkoutPlan] = {}
+    validated_drafts: set[str] = set()
     logger.info("agent_start prompt=%s", prompt_version)
 
     def stamp(plan: WorkoutPlan) -> WorkoutPlan:
@@ -178,10 +238,16 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
             raise _failure("agent_attempt_limit", 422)
         return plan, checked
 
+    def resolve(draft_id: str | None) -> WorkoutPlan:
+        if draft_id not in drafts:
+            raise _failure("agent_invalid_draft_id", 422)
+        return drafts[draft_id].model_copy(deep=True)
+
     def execute(name: str, arguments: Arguments) -> dict:
-        nonlocal history_data
+        nonlocal history_data, stage
         if name == "get_workout_progress":
             history_data = revision.get_progress()
+            stage = "search"  # The model can also return a keep decision here.
             return history_data
         if revision and history_data is None:
             raise _failure("agent_history_required", 422)
@@ -189,13 +255,17 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
             items = search_exercises(catalog, location=profile.location, level=profile.level,
                                      equipment=profile.equipment, goal=profile.goal,
                                      avoid_movement_tags=avoid_movement_tags,
-                                     muscle_groups=arguments.muscle_groups, limit=arguments.limit)
+                                     muscle_groups=arguments.muscle_groups, limit=50)
+            items = diverse_candidates(items, min(arguments.limit, candidate_limit))
+            if len(items) < 3:
+                raise _failure("insufficient_exercises", 422)
+            stage = "schedule"
             issued_ids.update(item.id for item in items)
             # Eligibility is already enforced server-side. Only facts needed to
             # choose a diverse subset are sent; names/instructions/equipment and
             # repeated level facts do not need to consume model tokens.
             return {"items": [{"id": item.id, "muscle_groups": list(item.muscle_groups),
-                               "exercise_type": item.exercise_type, "movement_tags": list(item.movement_tags)}
+                               "exercise_type": item.exercise_type}
                               for item in items]}
         if name == "create_workout_schedule":
             ids = arguments.candidate_ids
@@ -206,13 +276,20 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
                 plan = create_workout_schedule(profile, subset, avoid_movement_tags=avoid_movement_tags)
             except PlanGenerationError:
                 return {"error": {"code": "insufficient_exercises"}}
-            # Pydantic restores omitted optional None fields for both validators
-            # and API responses. Keep every actual prescription and day total.
-            return {"plan": stamp(plan).model_dump(mode="json", exclude_none=True)}
+            if len(drafts) >= MAX_PLAN_ATTEMPTS:
+                raise _failure("agent_attempt_limit", 422)
+            draft_id = "draft_" + uuid4().hex
+            drafts[draft_id] = stamp(plan).model_copy(deep=True)
+            stage = "validate"
+            return {"draft_id": draft_id, "summary": plan_summary(plan)}
         # Only a validated allowlisted name can reach this branch.
-        _, checked = assess(arguments.plan.model_dump(mode="json"))
-        return {"valid": checked.valid, "errors": [{"code": issue.code, "field": issue.field}
-                                                    for issue in checked.errors]}
+        draft = resolve(arguments.draft_id)
+        _, checked = assess(draft.model_dump(mode="json"))
+        if checked.valid:
+            validated_drafts.add(arguments.draft_id)
+        stage = "final" if checked.valid else "schedule"
+        return {"valid": True} if checked.valid else {
+            "valid": False, "errors": sorted({issue.code for issue in checked.errors})[:8]}
 
     for model_count in range(1, MAX_MODEL_CALLS + 1):
         remaining = MAX_AGENT_SECONDS - (monotonic() - started)
@@ -220,7 +297,13 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
             raise _failure("agent_timeout", 504)
         logger.info("agent_request call=%d forwarded_tool_results=%d", model_count,
                     sum(message["role"] == "tool" for message in messages))
-        reply = client.complete(messages=messages, tools=tool_schemas(revision is not None), timeout=min(timeout_seconds, remaining))
+        active_names = {"history": {"get_workout_progress"},
+                        "search": {"search_exercises"},
+                        "schedule": {"create_workout_schedule"},
+                        "validate": {"validate_workout_plan"}, "final": set()}[stage]
+        active_schemas = tool_schemas(revision is not None, allowed_names=active_names,
+                                     candidate_limit=candidate_limit)
+        reply = client.complete(messages=messages, tools=active_schemas, timeout=min(timeout_seconds, remaining))
         if monotonic() - started > MAX_AGENT_SECONDS:
             raise _failure("agent_timeout", 504)
         if not isinstance(reply, dict):
@@ -241,7 +324,7 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
             for call in calls:  # Intentionally sequential, even for a batch response.
                 tool_count += 1
                 name = call.function.name
-                if name not in arguments_by_name or call.id in call_ids:
+                if name not in active_names or call.id in call_ids:
                     raise _failure("agent_invalid_tool_request")
                 call_ids.add(call.id)
                 try:
@@ -265,30 +348,44 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
             value = None
         if revision:
             try:
-                decision = AgentRevisionDecision.model_validate(value)
+                decision = RevisionAnswer.model_validate(value)
             except ValidationError:
                 raise _failure("agent_invalid_revision", 422) from None
             if history_data is None or decision.history_token != history_data["history_token"]:
                 raise _failure("agent_history_required", 422)
             if decision.decision == "keep":
-                if decision.plan is not None:
+                if decision.draft_id is not None:
                     raise _failure("agent_invalid_revision", 422)
                 logger.info("agent_revision_decision decision=keep")
-                return decision
-            value = decision.plan.model_dump(mode="json") if decision.plan else None
-        plan, checked = assess(value)
-        if checked.valid and completed_tools == set(arguments_by_name):
+                return AgentRevisionDecision(decision="keep", history_token=decision.history_token)
+            draft_id = decision.draft_id
+        else:
+            try:
+                draft_id = PlanAnswer.model_validate(value).draft_id
+            except ValidationError:
+                raise _failure("agent_invalid_answer", 422) from None
+        draft = resolve(draft_id)
+        plan, checked = assess(draft.model_dump(mode="json"))
+        if checked.valid and draft_id in validated_drafts and completed_tools == set(arguments_by_name):
             logger.info("agent_complete models=%d tools=%d attempts=%d prompt=%s",
                         model_count, tool_count, attempts, prompt_version)
-            return decision.model_copy(update={"plan": plan}) if revision else plan
+            return AgentRevisionDecision(decision="revise", history_token=decision.history_token, plan=plan) if revision else plan
         if submissions >= MAX_PLAN_ATTEMPTS:
             raise _failure("agent_attempt_limit", 422)
         # Do not echo freeform model text, invalid inputs, or reasoning.
         logger.info("agent_repair submission=%d attempt=%d", submissions, attempts)
         messages.append({"role": "assistant", "content": "{}"})
+        remaining_tools = set(arguments_by_name) - completed_tools
+        repair_codes = [issue.code for issue in checked.errors]
+        if not checked.valid:
+            stage = "schedule"
+        elif draft_id not in validated_drafts:
+            stage = "validate"
+            remaining_tools.add("validate_workout_plan")
+            repair_codes.append("draft_not_validated")
         messages.append({"role": "user", "content": compact_json({
             "repair_required": True,
-            "errors": [issue.code for issue in checked.errors],
-            "required_tools_remaining": sorted(set(arguments_by_name) - completed_tools),
+            "errors": repair_codes,
+            "required_tools_remaining": sorted(remaining_tools),
         })})
     raise _failure("agent_model_limit")

@@ -64,11 +64,11 @@ class FakeGroq:
             ids = [item["id"] for item in latest_result(messages, "search_exercises")["items"]]
             call = tool("create_workout_schedule", {"candidate_ids": ids}, f"call_{number}")
         elif action == "validate":
-            plan = latest_result(messages, "create_workout_schedule")["plan"]
-            call = tool("validate_workout_plan", {"plan": plan}, f"call_{number}")
+            draft_id = latest_result(messages, "create_workout_schedule")["draft_id"]
+            call = tool("validate_workout_plan", {"draft_id": draft_id}, f"call_{number}")
         else:
-            plan = latest_result(messages, "create_workout_schedule")["plan"]
-            return {"content": json.dumps(plan), "reasoning": "PRIVATE REASONING"}
+            draft_id = latest_result(messages, "create_workout_schedule")["draft_id"]
+            return {"content": json.dumps({"draft_id": draft_id}), "reasoning": "PRIVATE REASONING"}
         return {"tool_calls": [call], "content": None, "reasoning": "PRIVATE REASONING"}
 
 
@@ -100,7 +100,7 @@ def test_real_tool_loop_validation_and_sqlite(client, headers, monkeypatch, capl
     assert calls == ["search_exercises", "create_workout_schedule",
                      "validate_workout_plan", "validate_workout_plan"]
     assert latest_result(fake.requests[-1], "validate_workout_plan")["valid"] is True
-    assert latest_result(fake.requests[2], "create_workout_schedule")["plan"]["generated_by"] == "llm_agent"
+    assert "plan" not in latest_result(fake.requests[2], "create_workout_schedule")
     assert client.get(f"/plans/{plan['id']}", headers=headers).json() == plan
     conversation = json.dumps(fake.requests)
     for secret in ("Private Name", "1990-04-15", "SECRET NOTES", headers["Authorization"], "PRIVATE REASONING"):
@@ -140,50 +140,58 @@ def test_malformed_tool_arguments(client, headers, raw):
 
 
 @pytest.mark.parametrize("violation", ["unknown_exercise", "duration", "equipment", "days", "goal", "schema"])
-def test_invalid_final_plans_rejected_even_after_tool_validation(client, headers, violation):
-    def invalid(messages, number):
-        plan = latest_result(messages, "create_workout_schedule")["plan"]
+def test_invalid_server_drafts_never_saved(client, headers, monkeypatch, violation):
+    original = workout_agent.create_workout_schedule
+    def bad_draft(*args, **kwargs):
+        plan = original(*args, **kwargs).model_copy(deep=True)
+        item = plan.days[0].exercises[0]
         if violation == "unknown_exercise":
-            plan["days"][0]["exercises"][0]["exercise_id"] = f"fake_{number}"
+            item.exercise_id = "fake_exercise"
         elif violation == "duration":
-            plan["days"][0]["warmup_seconds"] = 900
-            plan["days"][0]["cooldown_seconds"] = 900
+            plan.days[0].warmup_seconds = plan.days[0].cooldown_seconds = 900
         elif violation == "equipment":
-            plan["days"][0]["exercises"][0]["exercise_id"] = "dumbbell_goblet_squat"
+            item.exercise_id = "dumbbell_goblet_squat"
         elif violation == "days":
-            plan["days"][0]["day"] = "sun"
+            plan.days[0].day = "sun"
         elif violation == "goal":
-            plan["goal"] = "flexibility"
+            plan.goal = "flexibility"
         else:
-            plan["days"][0]["exercises"][0]["sets"] = "three"
-        return {"content": json.dumps(plan)}
-    fake = install(client, FakeGroq(["search", "schedule", "validate", invalid]))
+            item.sets = -1
+        return plan
+    monkeypatch.setattr(workout_agent, "create_workout_schedule", bad_draft)
+    install(client, FakeGroq())
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "agent_attempt_limit"
-    assert len(fake.requests) <= 6
     assert_no_plans(client)
 
 
-def test_invalid_plan_can_be_repaired(client, headers):
-    def invalid(messages, _):
-        plan = latest_result(messages, "create_workout_schedule")["plan"]
-        plan["days"][0]["exercises"][0]["exercise_id"] = "fake_exercise"
-        return {"content": json.dumps(plan)}
-    fake = install(client, FakeGroq(["search", "schedule", "validate", invalid, "final"]))
+def test_invalid_plan_can_be_repaired(client, headers, monkeypatch):
+    original = workout_agent.create_workout_schedule
+    count = 0
+    def planner(*args, **kwargs):
+        nonlocal count
+        count += 1
+        plan = original(*args, **kwargs)
+        if count == 1:
+            plan.days[0].exercises[0].exercise_id = "fake_exercise"
+        return plan
+    monkeypatch.setattr(workout_agent, "create_workout_schedule", planner)
+    fake = install(client, FakeGroq(["search", "schedule", "validate", "schedule", "validate", "final"]))
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
     assert response.status_code == 201
-    assert "unknown_exercise" in json.dumps(fake.requests[-1][-1])
+    assert "unknown_exercise" in json.dumps(fake.requests[3][-1])
 
 
 def test_model_and_tool_call_budgets(client, headers, monkeypatch):
-    fake = install(client, FakeGroq(["search"]))
+    fake = install(client, FakeGroq(["search", "schedule"]))
     monkeypatch.setattr(workout_agent, "MAX_MODEL_CALLS", 2)
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
     assert response.json()["error"]["code"] == "agent_model_limit"
     assert len(fake.requests) == 2
     monkeypatch.setattr(workout_agent, "MAX_MODEL_CALLS", 12)
     monkeypatch.setattr(workout_agent, "MAX_TOOL_CALLS", 1)
+    install(client, FakeGroq())
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
     assert response.json()["error"]["code"] == "agent_tool_limit"
     assert_no_plans(client)
@@ -197,9 +205,9 @@ def test_sequential_batch_and_duplicate_call_id(client, headers, monkeypatch):
         return original(*args, **kwargs)
     monkeypatch.setattr(workout_agent, "search_exercises", spy)
     install(client, FakeGroq([lambda *_: {"tool_calls": [
-        tool("search_exercises", {"limit": 1}, "a"), tool("search_exercises", {"limit": 2}, "b")]}]))
+        tool("search_exercises", {"limit": 3}, "a"), tool("search_exercises", {"limit": 4}, "b")]}]))
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
-    assert order == [1, 2]
+    assert order == [3, 4]
     assert response.json()["error"]["code"] == "agent_invalid_tool_request"  # repeated IDs on next turn
     assert_no_plans(client)
 
@@ -265,6 +273,8 @@ def test_real_http_adapter_contract(monkeypatch):
     assert adapter.complete(messages=[{"role": "user", "content": "test"}], tools=workout_agent.tool_schemas(), timeout=1)["content"] == "{}"
     body = json.loads(captured[0].content)
     assert body["model"] == "test-model" and body["tool_choice"] == "auto"
+    assert "response_format" not in body and "disable_tool_validation" not in body
+    assert body["max_completion_tokens"] == 2048
     assert {tool["function"]["name"] for tool in body["tools"]} == set(workout_agent.TOOL_ARGUMENTS)
     assert str(captured[0].url) == "https://api.groq.com/openai/v1/chat/completions"
 
@@ -277,37 +287,37 @@ def test_final_plan_requires_actual_tools(client, headers):
     plan["generated_by"] = "llm_agent"
     fake = install(client, FakeGroq([lambda *_: {"content": json.dumps(plan)}]))
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
-    assert response.json()["error"]["code"] == "agent_attempt_limit"
-    assert len(fake.requests) == 3
+    assert response.json()["error"]["code"] == "agent_invalid_answer"
+    assert len(fake.requests) == 1
     assert_no_plans(client)
 
 
-def test_invalid_drafts_via_validation_tool_have_three_attempt_limit(client, headers, caplog):
+def test_invalid_drafts_via_validation_tool_have_three_attempt_limit(client, headers, caplog, monkeypatch):
     caplog.set_level(logging.INFO, logger="fitagent.agent")
-    def bad_validate(messages, number):
-        plan = latest_result(messages, "create_workout_schedule")["plan"]
-        plan["days"][0]["exercises"][0]["exercise_id"] = f"fake_{number}"
-        return {"tool_calls": [tool("validate_workout_plan", {"plan": plan}, str(number))]}
-    fake = install(client, FakeGroq(["search", "schedule", bad_validate]))
+    original = workout_agent.create_workout_schedule
+    count = 0
+    def bad_plan(*args, **kwargs):
+        nonlocal count
+        count += 1
+        plan = original(*args, **kwargs)
+        plan.days[0].exercises[0].exercise_id = f"fake_{count}"
+        return plan
+    monkeypatch.setattr(workout_agent, "create_workout_schedule", bad_plan)
+    fake = install(client, FakeGroq(["search", "schedule", "validate", "schedule", "validate", "schedule", "validate"]))
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
     assert response.json()["error"]["code"] == "agent_attempt_limit"
-    assert len(fake.requests) == 5  # search + schedule + exactly three invalid drafts
+    assert len(fake.requests) == 7
     assert "agent_validation valid=False attempt=3" in caplog.text
     assert_no_plans(client)
 
 
 def test_model_cannot_choose_persisted_identity_or_source(client, headers):
     previous = client.post("/plans/generate", headers=headers).json()
-    def final(messages, _):
-        plan = latest_result(messages, "create_workout_schedule")["plan"]
-        plan.update(id=previous["id"], created_at="2000-01-01T00:00:00Z", generated_by="rule_based")
-        return {"content": json.dumps(plan)}
-    install(client, FakeGroq(["search", "schedule", "validate", final]))
+    install(client, FakeGroq())
     response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
     assert response.status_code == 201
     assert response.json()["id"] != previous["id"]
     assert response.json()["generated_by"] == "llm_agent"
-    assert not response.json()["created_at"].startswith("2000")
     assert client.get(f"/plans/{previous['id']}", headers=headers).json() == previous
 
 

@@ -17,6 +17,28 @@ class Settings:
     groq_model: str = "openai/gpt-oss-20b"
     groq_timeout_seconds: float = 20
 
+    groq_candidate_limit: int = 12
+    groq_search_tokens: int = 1024
+    groq_schedule_tokens: int = 2048
+    groq_validate_tokens: int = 1024
+    groq_history_tokens: int = 512
+    groq_final_tokens: int = 512
+
+    def __post_init__(self):
+        if type(self.groq_candidate_limit) is not int or not 3 <= self.groq_candidate_limit <= 50:
+            raise ValueError("GROQ_CANDIDATE_LIMIT must be between 3 and 50.")
+        for name in ("search", "schedule", "validate", "history", "final"):
+            value = getattr(self, f"groq_{name}_tokens")
+            if type(value) is not int or not 128 <= value <= 8192:
+                raise ValueError(f"GROQ_{name.upper()}_TOKENS must be between 128 and 8192.")
+
+    def completion_budgets(self) -> dict[str, int]:
+        return {"search_exercises": self.groq_search_tokens,
+                "create_workout_schedule": self.groq_schedule_tokens,
+                "validate_workout_plan": self.groq_validate_tokens,
+                "get_workout_progress": self.groq_history_tokens,
+                "final": self.groq_final_tokens}
+
     @classmethod
     def from_env(cls):
         load_dotenv(BACKEND_DIR / ".env", override=False)
@@ -40,4 +62,10 @@ class Settings:
             groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
             groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip(),
             groq_timeout_seconds=timeout,
+            groq_candidate_limit=int(os.getenv("GROQ_CANDIDATE_LIMIT", "12")),
+            groq_search_tokens=int(os.getenv("GROQ_SEARCH_TOKENS", "1024")),
+            groq_schedule_tokens=int(os.getenv("GROQ_SCHEDULE_TOKENS", "2048")),
+            groq_validate_tokens=int(os.getenv("GROQ_VALIDATE_TOKENS", "1024")),
+            groq_history_tokens=int(os.getenv("GROQ_HISTORY_TOKENS", "512")),
+            groq_final_tokens=int(os.getenv("GROQ_FINAL_TOKENS", "512")),
         )
