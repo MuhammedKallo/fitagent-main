@@ -60,7 +60,7 @@ class FakeRevision:
                     day['exercises'][0]['sets'] = max(1, day['exercises'][0]['sets'] - 1)
                     total = day['warmup_seconds'] + day['cooldown_seconds']
                     for index, item in enumerate(day['exercises']):
-                        movement = item['repetitions'] * 4 if item['repetitions'] is not None else item['duration_seconds']
+                        movement = item['repetitions'] * 4 if item.get('repetitions') is not None else item['duration_seconds']
                         total += item['sets'] * movement + (item['sets'] - (index == len(day['exercises']) - 1)) * item['rest_seconds']
                     day['estimated_total_seconds'] = total
             return call('validate_workout_plan', {'plan': self.draft})

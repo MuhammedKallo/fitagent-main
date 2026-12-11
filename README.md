@@ -1,5 +1,7 @@
 # FitAgent — profil API'si, egzersiz kataloğu ve haftalık plan
 
+Güncel Groq tanısı: üçüncü istekte **TPM 8000 / HTTP 429 / Retry-After 1 saniye** canlı doğrulandı. Araç sonuçları küçültüldü; sonraki canlı denemede üçüncü istek **400 `tool_use_failed`** ile durdu. Tam canlı plan akışı henüz başarılı değil. Güvenli log alanları, önce/sonra ölçümleri ve **209 backend testi** sonucu: [Groq limit raporu](docs/GROQ_LIMIT_DOGRULAMA.md). Aşağıdaki anahtar eksikliği ve 195 test bilgileri önceki demo çalışmasının tarihli kayıtlarıdır.
+
 ## 6 Aralık 2026: yerel ders demosu
 
 Güncel teslim, profil → plan → antrenman sonucu → açık kullanıcı eylemiyle plan değerlendirme → sürüm/geçmiş zincirini içerir. Ayrıntılı sonuçlar ve değişen dosyalar: [demo doğrulama raporu](docs/DEMO_DOGRULAMA_RAPORU.md). Prompt karşılaştırmasının yöntemi: [karşılaştırma rehberi](docs/PROMPT_KARSILASTIRMA.md). Bu ortamda backend Groq anahtarı bulunmadı; gerçek model çalışması ve canlı prompt karşılaştırması **doğrulanmadı**. Kural tabanlı, sahte istemci ve gerçek model testleri birbirinden ayrılır.

@@ -13,7 +13,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .errors import APIError
-from .exercises import Exercise, MuscleGroup, candidate_summaries, search_exercises
+from .exercises import Exercise, MuscleGroup, search_exercises
 from .groq_client import GroqClient
 from .plans import (PlanGenerationError, PlanIssue, PlanValidationResult, WorkoutPlan,
                     create_workout_schedule, validate_workout_plan)
@@ -26,6 +26,10 @@ MAX_TOOL_CALLS = 20
 MAX_PLAN_ATTEMPTS = 3
 MAX_AGENT_SECONDS = 120
 logger = logging.getLogger("fitagent.agent")
+
+
+def compact_json(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 def configure_agent_logging() -> None:
@@ -134,7 +138,7 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
                        decision_schema=AgentRevisionDecision.model_json_schema())
     messages = [
         {"role": "system", "content": prompt_path.read_text(encoding="utf-8")},
-        {"role": "user", "content": json.dumps(context)},
+        {"role": "user", "content": compact_json(context)},
     ]
     started = monotonic()
     plan_id, created_at = str(uuid4()), datetime.now(timezone.utc)
@@ -187,8 +191,12 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
                                      avoid_movement_tags=avoid_movement_tags,
                                      muscle_groups=arguments.muscle_groups, limit=arguments.limit)
             issued_ids.update(item.id for item in items)
-            return {"items": [dict(summary, exercise_type=item.exercise_type)
-                              for summary, item in zip(candidate_summaries(items), items)]}
+            # Eligibility is already enforced server-side. Only facts needed to
+            # choose a diverse subset are sent; names/instructions/equipment and
+            # repeated level facts do not need to consume model tokens.
+            return {"items": [{"id": item.id, "muscle_groups": list(item.muscle_groups),
+                               "exercise_type": item.exercise_type, "movement_tags": list(item.movement_tags)}
+                              for item in items]}
         if name == "create_workout_schedule":
             ids = arguments.candidate_ids
             if len(ids) != len(set(ids)) or not set(ids) <= issued_ids:
@@ -198,7 +206,9 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
                 plan = create_workout_schedule(profile, subset, avoid_movement_tags=avoid_movement_tags)
             except PlanGenerationError:
                 return {"error": {"code": "insufficient_exercises"}}
-            return {"plan": stamp(plan).model_dump(mode="json")}
+            # Pydantic restores omitted optional None fields for both validators
+            # and API responses. Keep every actual prescription and day total.
+            return {"plan": stamp(plan).model_dump(mode="json", exclude_none=True)}
         # Only a validated allowlisted name can reach this branch.
         _, checked = assess(arguments.plan.model_dump(mode="json"))
         return {"valid": checked.valid, "errors": [{"code": issue.code, "field": issue.field}
@@ -244,7 +254,7 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
                 logger.info("agent_tool_executed name=%s", name)
                 completed_tools.add(name)
                 messages.append({"role": "tool", "tool_call_id": call.id,
-                                 "content": json.dumps(result)})
+                                 "content": compact_json(result)})
             continue
 
         submissions += 1
@@ -276,7 +286,7 @@ def generate_agent_plan(profile: ProfileInput, catalog: tuple[Exercise, ...], *,
         # Do not echo freeform model text, invalid inputs, or reasoning.
         logger.info("agent_repair submission=%d attempt=%d", submissions, attempts)
         messages.append({"role": "assistant", "content": "{}"})
-        messages.append({"role": "user", "content": json.dumps({
+        messages.append({"role": "user", "content": compact_json({
             "repair_required": True,
             "errors": [issue.code for issue in checked.errors],
             "required_tools_remaining": sorted(set(arguments_by_name) - completed_tools),

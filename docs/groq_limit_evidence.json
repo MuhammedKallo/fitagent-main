@@ -1,0 +1,140 @@
+{
+  "scope": "Synthetic profile, bounded live diagnostics; no database writes or automatic HTTP retries.",
+  "confirmed_limit": {
+    "http_status": 429,
+    "type": "tpm",
+    "tokens_per_minute": 8000,
+    "retry_after_seconds": 1.0
+  },
+  "max_completion_tokens": 8192,
+  "third_request_passed": false,
+  "latest_provider_status": 400,
+  "latest_provider_code": "tool_use_failed",
+  "full_plan_saved": false,
+  "phases": [
+    {
+      "phase": "before_compaction",
+      "time": "2026-12-06T19:57:37.528286+00:00",
+      "max_live_requests": 3,
+      "live": true,
+      "third_request_passed": false,
+      "status": "stopped",
+      "error_code": "groq_rate_limited",
+      "requests": [
+        {
+          "call": 1,
+          "message_bytes": 4849,
+          "tool_schema_bytes": 3530,
+          "tool_results": 0
+        },
+        {
+          "call": 2,
+          "message_bytes": 11265,
+          "tool_schema_bytes": 3530,
+          "tool_results": 1
+        },
+        {
+          "call": 3,
+          "message_bytes": 14325,
+          "tool_schema_bytes": 3530,
+          "tool_results": 2
+        }
+      ],
+      "events": [
+        "agent_start prompt=workout-agent-v1",
+        "agent_request call=1 forwarded_tool_results=0",
+        "agent_tool name=search_exercises count=1 attempt=0",
+        "agent_tool_executed name=search_exercises",
+        "agent_request call=2 forwarded_tool_results=1",
+        "agent_tool name=create_workout_schedule count=2 attempt=0",
+        "agent_tool_executed name=create_workout_schedule",
+        "agent_request call=3 forwarded_tool_results=2",
+        "groq_http_error status=429 limit_type=tpm limit_source=provider_message retry_after_seconds=1.0 retry_after_date=None token_limit=8000 token_remaining=4124 request_limit=1000 request_remaining=998"
+      ]
+    },
+    {
+      "phase": "after_compaction",
+      "time": "2026-12-06T20:53:24.738984+00:00",
+      "max_live_requests": 4,
+      "live": true,
+      "full_plan_validated": false,
+      "plan_saved": false,
+      "status": "stopped",
+      "error_code": "groq_unavailable",
+      "requests": [
+        {
+          "call": 1,
+          "message_bytes": 4655,
+          "tool_schema_bytes": 3530,
+          "tool_results": 0
+        },
+        {
+          "call": 2,
+          "message_bytes": 8462,
+          "tool_schema_bytes": 3530,
+          "tool_results": 1
+        },
+        {
+          "call": 3,
+          "message_bytes": 11222,
+          "tool_schema_bytes": 3530,
+          "tool_results": 2
+        }
+      ],
+      "third_request_passed": false,
+      "events": [
+        "agent_start prompt=workout-agent-v1",
+        "agent_request call=1 forwarded_tool_results=0",
+        "agent_tool name=search_exercises count=1 attempt=0",
+        "agent_tool_executed name=search_exercises",
+        "agent_request call=2 forwarded_tool_results=1",
+        "agent_tool name=create_workout_schedule count=2 attempt=0",
+        "agent_tool_executed name=create_workout_schedule",
+        "agent_request call=3 forwarded_tool_results=2",
+        "groq_http_error status=400 limit_type=not_applicable limit_source=unknown retry_after_seconds=None retry_after_date=None token_limit=8000 token_remaining=1504 request_limit=1000 request_remaining=997"
+      ]
+    },
+    {
+      "phase": "after_compaction_diagnose_400",
+      "time": "2026-12-06T20:54:36.632384+00:00",
+      "max_live_requests": 4,
+      "live": true,
+      "full_plan_validated": false,
+      "plan_saved": false,
+      "status": "stopped",
+      "error_code": "groq_unavailable",
+      "requests": [
+        {
+          "call": 1,
+          "message_bytes": 4655,
+          "tool_schema_bytes": 3530,
+          "tool_results": 0
+        },
+        {
+          "call": 2,
+          "message_bytes": 8462,
+          "tool_schema_bytes": 3530,
+          "tool_results": 1
+        },
+        {
+          "call": 3,
+          "message_bytes": 11222,
+          "tool_schema_bytes": 3530,
+          "tool_results": 2
+        }
+      ],
+      "third_request_passed": false,
+      "events": [
+        "agent_start prompt=workout-agent-v1",
+        "agent_request call=1 forwarded_tool_results=0",
+        "agent_tool name=search_exercises count=1 attempt=0",
+        "agent_tool_executed name=search_exercises",
+        "agent_request call=2 forwarded_tool_results=1",
+        "agent_tool name=create_workout_schedule count=2 attempt=0",
+        "agent_tool_executed name=create_workout_schedule",
+        "agent_request call=3 forwarded_tool_results=2",
+        "groq_http_error status=400 limit_type=unknown limit_source=unknown provider_code=tool_use_failed retry_after_seconds=None retry_after_date=None token_limit=8000 token_remaining=1441 request_limit=1000 request_remaining=994"
+      ]
+    }
+  ]
+}
