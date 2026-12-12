@@ -6,6 +6,8 @@ import { usePlan } from '@/context/plan-context';
 import { applyFeedback, currentWeek, shiftWeek, workoutErrorText } from '@/services/workout-service';
 import { WEEKDAYS } from '@/types/profile';
 import type { FeedbackInput, ScheduledWorkout, WorkoutFeedback, WorkoutProgress } from '@/types/workout-feedback';
+import { ProgressBar } from './progress-bar';
+import { Enter } from './motion';
 import { Card, Chip, FieldError, LabeledInput, PrimaryButton } from './ui';
 
 export function WorkoutTracking({ planId }: { planId: string }) {
@@ -43,12 +45,13 @@ function TrackingWeek({ planId, week, onSaving }: { planId: string; week: string
   };
   return <>
     <Text style={s.body}>{t('Hafta başlangıcı: {date}', { date: week })}</Text>
-    {!progress && !error ? <><ActivityIndicator color={C.mintDark} /><Text accessibilityLiveRegion="polite">{t('İlerlemen yükleniyor…')}</Text></> : null}
+    {!progress && !error ? <><ActivityIndicator color={C.mintDark} /><Text style={s.body} accessibilityLiveRegion="polite">{t('İlerlemen yükleniyor…')}</Text></> : null}
     {error ? <Card><FieldError message={workoutErrorText(error)} /><PrimaryButton label={t('İlerlemeyi tekrar yükle')}
       onPress={() => { setError(null); setAttempt(value => value + 1); }} /></Card> : null}
     {progress ? <>
       <Card>
         <Text style={s.title}>{t('Haftalık ilerleme')}</Text>
+        {progress.completion_rate !== null ? <ProgressBar value={progress.completion_rate} label={t('Haftalık ilerleme')} /> : null}
         <Text style={s.strong}>{t('Tamamlanan: {completed} / {planned}', { completed: progress.completed, planned: progress.planned })}</Text>
         <Text style={s.body}>{t('Planlanan: {count}', { count: progress.planned })}</Text>
         <Text style={s.body}>{t('Atlanan: {count}', { count: progress.skipped })}</Text>
@@ -78,11 +81,12 @@ function TrackingWeek({ planId, week, onSaving }: { planId: string; week: string
 
 function FeedbackDetails({ feedback }: { feedback: WorkoutFeedback }) {
   const { t } = useLanguage();
-  return <View style={{ gap: 6 }}>
+  return <Enter><View style={{ gap: 8 }}>
+    <Text style={s.strong}>{feedback.status === 'completed' ? '✓ ' : '− '}{t(feedback.status === 'completed' ? 'Tamamlandı' : 'Atlandı')}</Text>
     <Text style={s.body}>{feedback.difficulty === null ? t('Zorluk puanı girilmedi.') : t('Zorluk: {score} / 5', { score: feedback.difficulty })}</Text>
     <Text style={s.body}>{t(feedback.pain_reported ? 'Ağrı / rahatsızlık bildirildi.' : 'Ağrı / rahatsızlık bildirilmedi.')}</Text>
     {feedback.note ? <Text style={s.body}>{feedback.note}</Text> : null}
-  </View>;
+  </View></Enter>;
 }
 
 function FeedbackForm({ workout, onSaved, onSaving }: {

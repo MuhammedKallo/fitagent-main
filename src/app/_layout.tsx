@@ -22,7 +22,7 @@ function AppShell() {
   const { t } = useLanguage();
   useEffect(() => { void SplashScreen.hideAsync(); }, []);
   return <View style={{ flex: 1, backgroundColor: FitAgentColors.background }}>
-    <StatusBar style="dark" />
+    <StatusBar style="light" />
     <LanguageSwitcher />
     <ProfileGate>
     <Stack screenOptions={{

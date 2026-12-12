@@ -3,9 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { PageHeading, SectionHeading } from '@/components/fitagent/design';
-import { FitAgentScreen } from '@/components/fitagent/screen';
-import { Card, Chip, FieldError, FieldLabel, LabeledInput, PrimaryButton } from '@/components/fitagent/ui';
+import { ProfileSteps } from '@/components/fitagent/profile-steps';
+import { Card, Chip, ChoiceCard, FieldError, FieldLabel, LabeledInput, PrimaryButton } from '@/components/fitagent/ui';
 import { FitAgentColors } from '@/constants/fitagent-theme';
 import { useProfile } from '@/context/profile-context';
 import {
@@ -18,6 +17,20 @@ import {
 } from '@/types/profile';
 import { ApiError, apiErrorText } from '@/services/api-client';
 import { toggleDay, validateProfile, weeklyDayCount, formatBirthDateInput, ageFromBirthDate, profileWithLocation, toggleEquipment, labelsForEquipment, sanitizeName, validateName, withPrimaryGoal, toggleAdditionalGoal, labelsForAdditionalGoals } from '@/utils/profile';
+
+const goalDetails = {
+  lose_weight: 'Düzenli hareket için sürdürülebilir bir başlangıç.',
+  build_muscle: 'Kuvvet hareketlerini önceliklendiren bir rutin.',
+  gain_strength: 'Seviyene uygun kuvvet çalışmaları.',
+  endurance: 'Kardiyo ve hareket sürekliliğine odaklan.',
+  flexibility: 'Mobilite ve hareket açıklığına odaklan.',
+  general_fitness: 'Farklı kas gruplarıyla dengeli bir rutin.',
+};
+const levelDetails = {
+  beginner: 'Yeni başlıyorum veya düzenli antrenmana geri dönüyorum.',
+  intermediate: 'Düzenli antrenman yapıyorum, temel hareketleri biliyorum.',
+  advanced: 'Deneyimliyim, ileri seviye seçeneklere hazırım.',
+};
 
 export default function ProfileScreen() {
   const { t, language } = useLanguage();
@@ -43,13 +56,138 @@ export default function ProfileScreen() {
     if (await saveProfile()) router.push('/summary');
   };
 
-  return (
-    <FitAgentScreen edges={['right', 'bottom', 'left']}>
-      <PageHeading eyebrow={t("SENİ TANIYALIM")} title={t("Senin hedefin, senin ritmin")} detail={t("Birkaç bilgiyle başlayalım. Tercihlerini özet ekranında kontrol edip düzenleyebilirsin.")} />
-
-      <Card>
-        <SectionHeading number="01" title={t("Kişisel bilgilerin")} detail={t("Sana ait temel bilgilerle başlayalım.")} />
-        <LabeledInput
+  return <ProfileSteps saving={saving} validate={() => validateProfile(profile)}
+    remoteFields={saveError instanceof ApiError && saveError.code === 'validation_error' ? saveError.fields : []}
+    onSave={() => { void goToSummary(); }}
+    footer={<>{saveError ? <FieldError message={apiErrorText(saveError)} /> : null}
+      {saveError instanceof ApiError && (saveError.status === 401 || saveError.code === 'session_server_changed') ? <PrimaryButton variant="secondary"
+        label={t('Yeni anonim oturumla devam et')} onPress={() => { void startNewSession(); }} /> : null}
+      {Object.values(errors).some(Boolean) ? <FieldError message={t("Devam etmek için işaretlenen alanları kontrol et.")} /> : null}</>}
+    steps={[
+      { title: "Ana hedefin ne?", detail: "Sana uygun başlangıcı seç. Ek hedefler isteğe bağlıdır.",
+        fields: ["goal", "additionalGoals"], content: <Card>
+<View style={styles.field}>
+          <FieldLabel>{t("Ana hedefin")}</FieldLabel>
+          <Text style={styles.hint}>{t("Planının önceliği olacak bir hedef seç.")}</Text>
+          <View style={styles.chips}>
+            {GOALS.map((goal) => (
+              <ChoiceCard
+                key={goal.id}
+                label={goal.label}
+                detail={t(goalDetails[goal.id])}
+                selected={profile.goal === goal.id}
+                onPress={() => setProfile(current => withPrimaryGoal(current, goal.id))}
+              />
+            ))}
+          </View>
+          <FieldError message={errors.goal} />
+        </View>
+        <View style={styles.field}>
+          <FieldLabel>{t("Ek hedeflerin (isteğe bağlı)")}</FieldLabel>
+          <Text style={styles.hint}>{t("Birden fazla seçebilirsin. Ana hedefini burada tekrar seçmene gerek yok.")}</Text>
+          <View style={styles.chips}>
+            {GOALS.filter(goal => goal.id !== profile.goal).map(goal => (
+              <Chip key={goal.id} label={goal.label} selected={profile.additionalGoals.includes(goal.id)}
+                onPress={() => setProfile(current => toggleAdditionalGoal(current, goal.id))} />
+            ))}
+          </View>
+          <View style={styles.selectedBox}>
+            <Text style={styles.selectedTitle}>{t("HEDEF SEÇİMLERİN")}</Text>
+            <Text style={styles.selectedText}>{t("Ana hedef: ")}{t(GOALS.find(goal => goal.id === profile.goal)?.label ?? t("Henüz seçilmedi"))}</Text>
+            <Text style={styles.selectedText}>{t("Ek hedefler: ")}{labelsForAdditionalGoals(profile.additionalGoals, language) || t("Seçilmedi")}</Text>
+          </View>
+          <FieldError message={errors.additionalGoals} />
+        </View>
+        </Card> },
+      { title: "Antrenman deneyimin nasıl?", detail: "Bugünkü seviyenden başlayalım.",
+        fields: ["level"], content: <Card>
+<View style={styles.field}>
+          <FieldLabel>{t("Seviye")}</FieldLabel>
+          <View style={styles.chips}>
+            {LEVELS.map((level) => (
+              <ChoiceCard
+                key={level.id}
+                label={level.label}
+                detail={t(levelDetails[level.id])}
+                selected={profile.level === level.id}
+                onPress={() => setProfile({ ...profile, level: level.id })}
+              />
+            ))}
+          </View>
+          <FieldError message={errors.level} />
+        </View>
+        </Card> },
+      { title: "Hangi günler antrenman yapabilirsin?", detail: "Programına uyan günleri seç. Seçimlerini sonra değiştirebilirsin.",
+        fields: ["days"], content: <Card>
+<View style={styles.field}>
+          <FieldLabel>{t("Antrenman günleri")}</FieldLabel>
+          <View style={styles.chips}>
+            {WEEKDAYS.map((day) => (
+              <Chip
+                key={day.id}
+                label={day.label}
+                selected={profile.days.includes(day.id)}
+                onPress={() => setProfile({ ...profile, days: toggleDay(profile.days, day.id) })}
+              />
+            ))}
+          </View>
+          <Text style={styles.hint}>{t("Haftalık gün sayısı: ")}{weeklyDayCount(profile.days)}</Text>
+          <FieldError message={errors.days} />
+        </View>
+        </Card> },
+      { title: "Bir antrenmana ne kadar zaman ayırabilirsin?", detail: "Isınma, hareketler ve dinlenmeler bu süreye dahildir.",
+        fields: ["durationMinutes"], content: <Card>
+<View style={styles.field}>
+          <FieldLabel>{t("Süre")}</FieldLabel>
+          <View style={styles.chips}>
+            {DURATIONS.map((duration) => (
+              <Chip
+                key={duration}
+                label={t("{duration} dk", { duration })}
+                selected={profile.durationMinutes === duration}
+                onPress={() => setProfile({ ...profile, durationMinutes: duration })}
+              />
+            ))}
+          </View>
+          <FieldError message={errors.durationMinutes} />
+        </View>
+        </Card> },
+      { title: "Nerede ve hangi ekipmanla antrenman yapacaksın?", detail: "Yalnızca kullanabildiğin ekipmanları seç.",
+        fields: ["location", "equipment"], content: <Card>
+<View style={styles.chips}>
+          <Chip label={t("Ev")} selected={profile.location === 'home'} onPress={() => {
+            setProfile(current => profileWithLocation(current, 'home'));
+          }} />
+          <Chip label={t("Spor salonu")} selected={profile.location === 'gym'} onPress={() => {
+            setProfile(current => profileWithLocation(current, 'gym'));
+          }} />
+        </View>
+        <FieldError message={errors.location} />
+        {profile.location === 'home' ? <>
+          <View style={styles.homeEquipment}>
+            <FieldLabel>{t("Evde hangi ekipmanların var?")}</FieldLabel>
+            <Text style={styles.hint}>{t("Birden fazla seçebilirsin. Hiç ekipmanın yoksa Ekipmansız seç.")}</Text>
+            <View style={styles.chips}>
+              {EQUIPMENT_OPTIONS.map(option => (
+                <Chip key={option.id} label={option.label}
+                  selected={profile.equipment.includes(option.id)}
+                  onPress={() => {
+                    setProfile(current => ({ ...current, equipment: toggleEquipment(current.equipment, option.id) }));
+                  }} />
+              ))}
+            </View>
+            <View style={styles.selectedBox}>
+              <Text style={styles.selectedTitle}>{t("SEÇTİĞİN EKİPMANLAR")}</Text>
+              <Text style={styles.selectedText}>{profile.equipment.length ? labelsForEquipment(profile.equipment, language) : t("Henüz ekipman seçmedin.")}</Text>
+            </View>
+            <Text style={styles.hint}>{t("Ekipmansız ve diğer ekipmanlar birlikte seçilemez.")}</Text>
+          </View>
+          <FieldError message={errors.equipment} />
+        </> : profile.location === 'gym' ? <Text style={styles.hint}>{t("Salon ekipmanları ayrıca bildirilmediği için plan yalnız ekipmansız hareketleri kullanır.")}</Text> : null}
+        </Card> },
+      { title: "Profil bilgilerini tamamlayalım", detail: "Bilgilerini kontrol et; ardından özetini görebilirsin.",
+        fields: ["name", "birthDate", "heightCm", "weightKg", "notes"], content: <Card>
+<LabeledInput
           label={t("İsim Soyisim")}
           placeholder={t("İsmini ve soyismini yaz")}
           value={profile.name}
@@ -93,127 +231,8 @@ export default function ProfileScreen() {
           keyboardType="decimal-pad"
           error={errors.weightKg}
         />
-      </Card>
-
-      <Card>
-        <SectionHeading number="02" title={t("Hedef ve deneyim")} detail={t("Nereye ulaşmak istediğini ve başlangıç seviyeni seç.")} />
-        <View style={styles.field}>
-          <FieldLabel>{t("Ana hedefin")}</FieldLabel>
-          <Text style={styles.hint}>{t("Planının önceliği olacak bir hedef seç.")}</Text>
-          <View style={styles.chips}>
-            {GOALS.map((goal) => (
-              <Chip
-                key={goal.id}
-                label={goal.label}
-                selected={profile.goal === goal.id}
-                onPress={() => setProfile(current => withPrimaryGoal(current, goal.id))}
-              />
-            ))}
-          </View>
-          <FieldError message={errors.goal} />
-        </View>
-        <View style={styles.field}>
-          <FieldLabel>{t("Ek hedeflerin (isteğe bağlı)")}</FieldLabel>
-          <Text style={styles.hint}>{t("Birden fazla seçebilirsin. Ana hedefini burada tekrar seçmene gerek yok.")}</Text>
-          <View style={styles.chips}>
-            {GOALS.filter(goal => goal.id !== profile.goal).map(goal => (
-              <Chip key={goal.id} label={goal.label} selected={profile.additionalGoals.includes(goal.id)}
-                onPress={() => setProfile(current => toggleAdditionalGoal(current, goal.id))} />
-            ))}
-          </View>
-          <View style={styles.selectedBox}>
-            <Text style={styles.selectedTitle}>{t("HEDEF SEÇİMLERİN")}</Text>
-            <Text style={styles.selectedText}>{t("Ana hedef: ")}{t(GOALS.find(goal => goal.id === profile.goal)?.label ?? t("Henüz seçilmedi"))}</Text>
-            <Text style={styles.selectedText}>{t("Ek hedefler: ")}{labelsForAdditionalGoals(profile.additionalGoals, language) || t("Seçilmedi")}</Text>
-          </View>
-          <FieldError message={errors.additionalGoals} />
-        </View>
-
-        <View style={styles.field}>
-          <FieldLabel>{t("Seviye")}</FieldLabel>
-          <View style={styles.chips}>
-            {LEVELS.map((level) => (
-              <Chip
-                key={level.id}
-                label={level.label}
-                selected={profile.level === level.id}
-                onPress={() => setProfile({ ...profile, level: level.id })}
-              />
-            ))}
-          </View>
-          <FieldError message={errors.level} />
-        </View>
-      </Card>
-
-      <Card>
-        <SectionHeading number="03" title={t("Haftalık ritmin")} detail={t("Hayatına uyacak günleri ve süreyi belirle.")} />
-        <View style={styles.field}>
-          <FieldLabel>{t("Antrenman günleri")}</FieldLabel>
-          <View style={styles.chips}>
-            {WEEKDAYS.map((day) => (
-              <Chip
-                key={day.id}
-                label={day.label}
-                selected={profile.days.includes(day.id)}
-                onPress={() => setProfile({ ...profile, days: toggleDay(profile.days, day.id) })}
-              />
-            ))}
-          </View>
-          <Text style={styles.hint}>{t("Haftalık gün sayısı: ")}{weeklyDayCount(profile.days)}</Text>
-          <FieldError message={errors.days} />
-        </View>
-
-        <View style={styles.field}>
-          <FieldLabel>{t("Süre")}</FieldLabel>
-          <View style={styles.chips}>
-            {DURATIONS.map((duration) => (
-              <Chip
-                key={duration}
-                label={t("{duration} dk", { duration })}
-                selected={profile.durationMinutes === duration}
-                onPress={() => setProfile({ ...profile, durationMinutes: duration })}
-              />
-            ))}
-          </View>
-          <FieldError message={errors.durationMinutes} />
-        </View>
-      </Card>
-
-      <Card>
-        <SectionHeading number="04" title={t("Nerede antrenman yapacaksın?")} detail={t("Yerini seç; ekipman adımını buna göre hazırlayalım.")} />
-        <View style={styles.chips}>
-          <Chip label={t("Ev")} selected={profile.location === 'home'} onPress={() => {
-            setProfile(current => profileWithLocation(current, 'home'));
-          }} />
-          <Chip label={t("Spor salonu")} selected={profile.location === 'gym'} onPress={() => {
-            setProfile(current => profileWithLocation(current, 'gym'));
-          }} />
-        </View>
-        <FieldError message={errors.location} />
-        {profile.location === 'home' ? <>
-          <View style={styles.homeEquipment}>
-            <FieldLabel>{t("Evde hangi ekipmanların var?")}</FieldLabel>
-            <Text style={styles.hint}>{t("Birden fazla seçebilirsin. Hiç ekipmanın yoksa Ekipmansız seç.")}</Text>
-            <View style={styles.chips}>
-              {EQUIPMENT_OPTIONS.map(option => (
-                <Chip key={option.id} label={option.label}
-                  selected={profile.equipment.includes(option.id)}
-                  onPress={() => {
-                    setProfile(current => ({ ...current, equipment: toggleEquipment(current.equipment, option.id) }));
-                  }} />
-              ))}
-            </View>
-            <View style={styles.selectedBox}>
-              <Text style={styles.selectedTitle}>{t("SEÇTİĞİN EKİPMANLAR")}</Text>
-              <Text style={styles.selectedText}>{profile.equipment.length ? labelsForEquipment(profile.equipment, language) : t("Henüz ekipman seçmedin.")}</Text>
-            </View>
-            <Text style={styles.hint}>{t("Ekipmansız ve diğer ekipmanlar birlikte seçilemez.")}</Text>
-          </View>
-          <FieldError message={errors.equipment} />
-        </> : profile.location === 'gym' ? <Text style={styles.hint}>{t("Salon ekipmanları ayrıca bildirilmediği için plan yalnız ekipmansız hareketleri kullanır.")}</Text> : null}
-
         <LabeledInput
-          label={t("Kısıt veya kaçınılacak hareket (isteğe bağlı)")}
+          label={t("Kişisel not (isteğe bağlı)")}
           value={profile.notes}
           maxLength={1000}
           editable={!saving}
@@ -223,18 +242,14 @@ export default function ProfileScreen() {
           textAlignVertical="top"
           style={styles.notes}
         />
-      </Card>
+        <Text style={styles.hint}>{t("Bu not yalnızca kaydedilir; otomatik hareket kısıtına veya AI komutuna dönüşmez.")}</Text>
+
 
       <Text style={styles.hint}>{t('Bu demo 18–100 yaş arası yetişkinler içindir. Boy: 100–250 cm; kilo: 30–300 kg.')}</Text>
       <Text style={styles.hint}>{t('Profilin bu anonim oturuma bağlı olarak sunucuda saklanır.')}</Text>
-      {saveError ? <FieldError message={apiErrorText(saveError)} /> : null}
-      {saveError instanceof ApiError && (saveError.status === 401 || saveError.code === 'session_server_changed') ? <PrimaryButton variant="secondary"
-        label={t('Yeni anonim oturumla devam et')} onPress={() => { void startNewSession(); }} /> : null}
-      {Object.values(errors).some(Boolean) ? <FieldError message={t("Devam etmek için işaretlenen alanları kontrol et.")} /> : null}
-      <PrimaryButton label={t(saving ? 'Profilin kaydediliyor…' : 'Kaydet ve özetimi gör  →')}
-        disabled={saving} onPress={() => { void goToSummary(); }} />
-    </FitAgentScreen>
-  );
+
+        </Card> },
+    ]} />;
 }
 
 const styles = StyleSheet.create({
@@ -255,6 +270,7 @@ const styles = StyleSheet.create({
   hint: {
     color: FitAgentColors.textMuted,
     fontSize: 13,
+    lineHeight: 21,
   },
   homeEquipment: { gap: 12, marginTop: 4, paddingTop: 16, borderTopWidth: 1, borderTopColor: FitAgentColors.border },
   selectedBox: { backgroundColor: FitAgentColors.mintSoft, padding: 15, borderRadius: 16, gap: 6 },

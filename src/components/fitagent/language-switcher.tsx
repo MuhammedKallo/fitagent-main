@@ -17,7 +17,7 @@ export function LanguageSwitcher() {
   </SafeAreaView>;
 }
 const s = StyleSheet.create({
-  safe: { backgroundColor: C.background }, row: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 8 },
-  button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.white },
-  selected: { backgroundColor: C.mintDark, borderColor: C.mintDark }, flag: { fontSize: 21 }, text: { color: C.text, fontSize: 13, fontWeight: '800' }, selectedText: { color: C.white },
+  safe: { backgroundColor: C.background }, row: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 8, width: '100%', maxWidth: 840, alignSelf: 'center' },
+  button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.card },
+  selected: { backgroundColor: C.mintDark, borderColor: C.mintDark }, flag: { fontSize: 21 }, text: { color: C.text, fontSize: 13, fontWeight: '800' }, selectedText: { color: C.onAccent },
 });

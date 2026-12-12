@@ -14,12 +14,12 @@ export function ProfileGate({ children }: { children: ReactNode }) {
   return <FitAgentScreen>
     {status === 'loading' ? <>
       <ActivityIndicator color={FitAgentColors.mintDark} />
-      <Text accessibilityLiveRegion="polite">{t('Profilin yükleniyor…')}</Text>
+      <Text style={{ color: FitAgentColors.text }} accessibilityLiveRegion="polite">{t('Profilin yükleniyor…')}</Text>
     </> : <>
       <FieldError message={apiErrorText(loadError)} />
       <PrimaryButton label={t('Tekrar dene')} onPress={() => { void reloadProfile(); }} />
       {loadError instanceof ApiError && (loadError.status === 401 || loadError.code === 'session_server_changed') ? <>
-        <Text>{t('Yeni oturum eski profile erişimi geri getirmez.')}</Text>
+        <Text style={{ color: FitAgentColors.textMuted }}>{t('Yeni oturum eski profile erişimi geri getirmez.')}</Text>
         <PrimaryButton variant="secondary" label={t('Yeni anonim oturumla devam et')} onPress={() => { void startNewSession(); }} />
       </> : null}
     </>}

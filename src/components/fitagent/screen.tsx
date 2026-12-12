@@ -14,6 +14,8 @@ import { FitAgentColors } from '@/constants/fitagent-theme';
 
 type ScreenProps = {
   children: ReactNode;
+  contentKey?: string | number;
+  footer?: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   edges?: ('top' | 'right' | 'bottom' | 'left')[];
@@ -23,10 +25,12 @@ export function FitAgentScreen({
   children,
   scroll = true,
   contentStyle,
+  contentKey,
+  footer,
   edges = ['right', 'bottom', 'left'],
 }: ScreenProps) {
   const inner = scroll ? (
-    <ScrollView
+    <ScrollView key={contentKey}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -43,6 +47,7 @@ export function FitAgentScreen({
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {inner}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -57,13 +62,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: FitAgentColors.background,
   },
+  footer: { width: '100%', maxWidth: 840, alignSelf: 'center', paddingHorizontal: 20,
+    paddingVertical: 12, gap: 10, backgroundColor: FitAgentColors.background,
+    borderTopWidth: 1, borderColor: FitAgentColors.border },
   content: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
-    gap: 16,
-    maxWidth: 560,
+    paddingTop: 20,
+    paddingBottom: 40,
+    gap: 22,
+    maxWidth: 840,
     width: '100%',
     alignSelf: 'center',
   },

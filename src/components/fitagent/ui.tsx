@@ -1,6 +1,8 @@
 import { useLanguage } from '@/context/language-context';
 import { useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -11,10 +13,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { FitAgentColors, FitAgentRadius } from '@/constants/fitagent-theme';
+import { Reflection, useVisualReducedMotion } from './motion';
+import { FitAgentColors, FitAgentRadius, FitAgentMotion } from '@/constants/fitagent-theme';
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, style, featured = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; featured?: boolean }) {
+  return <View style={[styles.card, featured && styles.featured, style]}>{featured ? <Reflection /> : null}{children}</View>;
 }
 
 export function FieldLabel({ children }: { children: ReactNode }) {
@@ -47,7 +50,7 @@ export function LabeledInput({
         accessibilityLabel={t(inputProps.accessibilityLabel ?? label)}
         onFocus={(event) => { setFocused(true); inputProps.onFocus?.(event); }}
         onBlur={(event) => { setFocused(false); inputProps.onBlur?.(event); }}
-        style={[styles.input, focused ? { borderColor: FitAgentColors.mintDark } : null, error ? styles.inputError : null, inputProps.style]}
+        style={[styles.input, inputProps.editable === false ? { opacity: 0.5 } : null, focused ? { borderColor: FitAgentColors.mintDark } : null, error ? styles.inputError : null, inputProps.style]}
       />
       <FieldError message={error} />
     </View>
@@ -64,136 +67,108 @@ export function Chip({
   onPress: () => void;
 }) {
   const { t } = useLanguage();
+  const [focused, setFocused] = useState(false);
   return (
     <Pressable
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityLabel={t(label)}
+      accessibilityState={{ selected }} aria-selected={selected}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
         selected ? styles.chipSelected : null,
+        focused ? styles.focused : null,
         pressed ? styles.pressed : null,
       ]}>
-      <Text style={[styles.chipText, selected ? styles.chipTextSelected : null]}>{t(label)}</Text>
+      <Text style={[styles.chipText, selected ? styles.chipTextSelected : null]}>{selected ? '✓ ' : ''}{t(label)}</Text>
     </Pressable>
   );
 }
 
-export function PrimaryButton({
-  label,
-  onPress,
-  variant = 'primary',
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary';
-  disabled?: boolean;
+export function ChoiceCard({ label, detail, selected, onPress }: {
+  label: string; detail: string; selected: boolean; onPress: () => void;
+}) {
+  const { t } = useLanguage();
+  const [focused, setFocused] = useState(false);
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ selected }} aria-selected={selected}
+    onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    style={({ pressed }) => [styles.choice, selected && styles.chipSelected, focused && styles.focused, pressed && styles.pressed]}>
+    <View style={styles.choiceTop}><Text style={[styles.choiceTitle, selected && styles.chipTextSelected]}>{t(label)}</Text>
+      <Text accessible={false} style={styles.choiceMark}>{selected ? '✓' : '○'}</Text></View>
+    <Text style={styles.choiceDetail}>{detail}</Text>
+  </Pressable>;
+}
+
+export function PrimaryButton({ label, onPress, variant = 'primary', disabled = false, icon }: {
+  label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean;
+  icon?: 'plus' | 'arrow';
 }) {
   const { t } = useLanguage();
   const isSecondary = variant === 'secondary';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        isSecondary ? styles.buttonSecondary : styles.buttonPrimary,
-        pressed ? styles.pressed : null,
-        disabled ? { opacity: 0.5 } : null,
-      ]}>
-      <Text style={[styles.buttonText, isSecondary ? styles.buttonTextSecondary : null]}>
-        {t(label)}
-      </Text>
+  const reduced = useVisualReducedMotion();
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const progress = useState(() => new Animated.Value(0))[0];
+  const animate = (pressed: boolean) => {
+    progress.stopAnimation();
+    Animated.timing(progress, { toValue: pressed ? 1 : 0, duration: reduced ? 0 : FitAgentMotion.press,
+      useNativeDriver: Platform.OS !== 'web' }).start();
+  };
+  return <Animated.View style={{ transform: [{ scale: reduced ? 1 : progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) }] }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ disabled }} disabled={disabled}
+      onPress={onPress} onPressIn={() => animate(true)} onPressOut={() => animate(false)}
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [styles.button, isSecondary ? styles.buttonSecondary : styles.buttonPrimary,
+        hovered && !disabled && styles.hovered, focused && styles.focused,
+        pressed && styles.pressed, disabled && styles.disabled]}>
+      {icon ? <Animated.View accessible={false} pointerEvents="none" style={[styles.icon,
+        isSecondary && styles.iconSecondary, { transform: icon === 'plus'
+          ? [{ rotate: reduced ? '0deg' : progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }]
+          : [{ translateX: reduced ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) }] }]}>
+        <View style={styles.iconShine} /><Text style={[styles.iconText, isSecondary && styles.iconTextSecondary]}>{icon === 'plus' ? '+' : '↗'}</Text>
+      </Animated.View> : null}
+      <Text style={[styles.buttonText, isSecondary && styles.buttonTextSecondary]}>{t(label)}</Text>
     </Pressable>
-  );
+  </Animated.View>;
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: FitAgentColors.card,
-    borderRadius: FitAgentRadius.card,
-    borderWidth: 1.5,
-    borderColor: FitAgentColors.border,
-    padding: 20,
-    gap: 16,
-    shadowColor: "#173D2B",
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    elevation: 2,
-  },
-  field: {
-    gap: 8,
-  },
-  label: {
-    color: FitAgentColors.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  input: {
-    backgroundColor: FitAgentColors.input,
-    borderWidth: 1.5,
-    borderColor: FitAgentColors.borderStrong,
-    borderRadius: FitAgentRadius.control,
-    color: FitAgentColors.text,
-    fontSize: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  inputError: {
-    borderColor: FitAgentColors.error,
-  },
-  error: {
-    color: FitAgentColors.error,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  chip: {
-    backgroundColor: FitAgentColors.input,
-    borderWidth: 1.5,
-    borderColor: FitAgentColors.borderStrong,
-    borderRadius: FitAgentRadius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  chipSelected: {
-    backgroundColor: FitAgentColors.mint,
-    borderColor: FitAgentColors.mintDark,
-  },
-  chipText: {
-    color: FitAgentColors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  chipTextSelected: {
-    color: FitAgentColors.white,
-  },
-  button: {
-    borderRadius: FitAgentRadius.control,
-    paddingVertical: 16,
-    alignItems: 'center',
-    borderWidth: 1.5,
-  },
-  buttonPrimary: {
-    backgroundColor: FitAgentColors.mint,
-    borderColor: FitAgentColors.mintDark,
-  },
-  buttonSecondary: {
-    backgroundColor: FitAgentColors.white,
-    borderColor: FitAgentColors.borderStrong,
-  },
-  buttonText: {
-    color: FitAgentColors.white,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  buttonTextSecondary: {
-    color: FitAgentColors.mintDark,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
+  choice: { flexGrow: 1, flexBasis: '46%', minWidth: 220, padding: 18, gap: 10,
+    borderWidth: 1, borderColor: FitAgentColors.borderStrong, borderRadius: 20, backgroundColor: FitAgentColors.input },
+  choiceTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  choiceTitle: { color: FitAgentColors.text, fontSize: 16, fontWeight: '700', flexShrink: 1, lineHeight: 24 },
+  choiceMark: { color: FitAgentColors.mint, fontSize: 21 },
+  choiceDetail: { color: FitAgentColors.textMuted, fontSize: 13, lineHeight: 21 },
+  card: { backgroundColor: FitAgentColors.card, borderRadius: FitAgentRadius.card, borderWidth: 1,
+    borderColor: FitAgentColors.border, padding: 22, gap: 16, position: 'relative' },
+  featured: { overflow: 'hidden', borderColor: FitAgentColors.borderStrong },
+  field: { gap: 9 },
+  label: { color: FitAgentColors.text, fontSize: 15, fontWeight: '600', lineHeight: 22 },
+  input: { backgroundColor: FitAgentColors.background, borderWidth: 1, borderColor: FitAgentColors.borderStrong,
+    borderRadius: FitAgentRadius.control, color: FitAgentColors.text, fontSize: 16, minHeight: 54,
+    paddingHorizontal: 16, paddingVertical: 14 },
+  inputError: { borderColor: FitAgentColors.error },
+  error: { color: FitAgentColors.error, fontSize: 14, fontWeight: '600', lineHeight: 22 },
+  chip: { backgroundColor: FitAgentColors.input, borderWidth: 1, borderColor: FitAgentColors.border,
+    borderRadius: FitAgentRadius.control, paddingHorizontal: 15, paddingVertical: 12, minHeight: 46,
+    justifyContent: 'center', flexShrink: 1 },
+  chipSelected: { backgroundColor: FitAgentColors.mintSoft, borderColor: FitAgentColors.mint },
+  chipText: { color: FitAgentColors.textMuted, fontSize: 14, fontWeight: '600', lineHeight: 21 },
+  chipTextSelected: { color: FitAgentColors.mint, fontWeight: '800' },
+  button: { borderRadius: FitAgentRadius.pill, paddingVertical: 14, paddingHorizontal: 20, minHeight: 58,
+    flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  buttonPrimary: { backgroundColor: FitAgentColors.mint, borderColor: FitAgentColors.mint },
+  buttonSecondary: { backgroundColor: FitAgentColors.input, borderColor: FitAgentColors.borderStrong },
+  buttonText: { color: FitAgentColors.onAccent, fontSize: 16, fontWeight: '800', lineHeight: 23, flexShrink: 1, textAlign: 'center' },
+  buttonTextSecondary: { color: FitAgentColors.silver },
+  pressed: { opacity: 0.8 }, hovered: { borderColor: FitAgentColors.text },
+  focused: { borderColor: FitAgentColors.text, borderWidth: 2 }, disabled: { opacity: 0.42 },
+  icon: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#3FAEA8', borderWidth: 1,
+    borderColor: '#AAEAE5', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  iconSecondary: { backgroundColor: FitAgentColors.border, borderColor: FitAgentColors.borderStrong },
+  iconText: { color: FitAgentColors.onAccent, fontSize: 25, lineHeight: 29, fontWeight: '500' },
+  iconTextSecondary: { color: FitAgentColors.silver },
+  iconShine: { position: 'absolute', top: 1, left: 5, right: 5, height: 8, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.23)' },
 });
