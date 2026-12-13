@@ -113,11 +113,73 @@ async function evaluate(expression) {
   return result.result?.value;
 }
 async function has(text) { return evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`); }
-async function click(label, twice = false) {
+// A screen guard prevents identical home/summary action names crossing routes.
+// Ambiguous accessible names are failures, never silent first-match clicks.
+async function click(label, twice = false, { route, heading, detail, sibling } = {}) {
+  if (route) await waitFor(() => evaluate(`location.pathname===${JSON.stringify(route)}`), `screen ${route}`);
+  if (heading) await waitFor(() => has(heading), `screen heading ${heading}`);
   const match = `x=>x.getAttribute('aria-label')===${JSON.stringify(label)}||x.textContent.trim()===${JSON.stringify(label)}`;
-  const visible = `[...document.querySelectorAll('[role="button"],button')].filter(x=>x.getClientRects().length && getComputedStyle(x).visibility!=='hidden')`;
-  await waitFor(() => evaluate(`Boolean(${visible}.find(${match}))`), `button ${label}`);
-  await evaluate(`{ const element=${visible}.find(${match}); element.click(); ${twice ? 'element.click();' : ''} }`);
+  let query = `[...document.querySelectorAll('[role="button"],button')].filter(x=>x.getClientRects().length && getComputedStyle(x).visibility!=='hidden').filter(${match})`;
+  if (detail) query += `.filter(x=>x.textContent.includes(${JSON.stringify(detail)}))`;
+  if (sibling) query += `.filter(x=>{for(let p=x.parentElement;p;p=p.parentElement){const buttons=[...p.querySelectorAll('[role="button"],button')];if(buttons.length>2)return false;if(buttons.length===2&&buttons.some(b=>b.getAttribute('aria-label')===${JSON.stringify(sibling)}))return true;}return false;})`;
+  await waitFor(() => evaluate(`${query}.length>0`), `button ${label}`);
+  assert.equal(await evaluate(`${query}.length`), 1, `ambiguous button: ${label}`);
+  await evaluate(`{ const [element]=${query}; element.click(); ${twice ? 'element.click();' : ''} }`);
+}
+async function selected(label) {
+  return evaluate(`[...document.querySelectorAll('[role="button"]')].some(x=>x.getClientRects().length&&x.getAttribute('aria-label')===${JSON.stringify(label)}&&x.getAttribute('aria-selected')==='true')`);
+}
+async function step(number) { await waitFor(() => has(`Adım ${number} / 6`), `profile step ${number}`); }
+async function profileWizard() {
+  await click('Planımı Oluştur', false, { route:'/', heading:'Planın, seninle başlar.' });
+  await step(1);
+  await click('Devam Et');
+  await waitFor(() => has('Bir ana hedef seçin.'), 'invalid goal error');
+  assert.equal(await has('Adım 1 / 6'), true);
+  assert.equal(puts, 0); assert.equal(planPosts, 0);
+  await click('Aktif kalma / genel fitness', false, { detail:'Farklı kas gruplarıyla dengeli bir rutin.' });
+  await click('Devam Et'); await step(2); await click('Başlangıç');
+  await click('Devam Et'); await step(3);
+  for (const day of lessonMode ? ['Pazartesi','Çarşamba','Cuma'] : ['Pazartesi']) await click(day);
+  await click('Geri', false, { sibling:'Devam Et' }); await step(2);
+  assert.equal(await selected('Başlangıç'), true, 'back retains experience');
+  await click('Devam Et'); await step(3);
+  for (const day of lessonMode ? ['Pazartesi','Çarşamba','Cuma'] : ['Pazartesi'])
+    assert.equal(await selected(day), true, 'forward retains weekdays');
+  await click('Devam Et'); await step(4); await click(lessonMode ? '45 dk' : '30 dk');
+  await click('Devam Et'); await step(5);
+  for (const label of lessonMode ? ['Ev','Dambıl','Egzersiz matı'] : ['Ev','Ekipmansız']) await click(label);
+  await click('Devam Et'); await step(6); await click('Kaydet ve Özeti Gör');
+  await waitFor(() => has('Boy zorunludur.'), 'required personal field');
+  assert.equal(await has('Adım 6 / 6'), true); assert.equal(puts, 0);
+  await fill('İsim Soyisim','Demo Kullanıcı'); await fill('Doğum tarihi','15041990');
+  await fill('Boy (cm)','175,5'); await fill('Kilo (kg)','72,5');
+  await waitFor(async () => !(await has('Boy zorunludur.')), 'corrected error clears');
+  await click('Kaydet ve Özeti Gör', true);
+  await waitFor(() => has('Profilin kaydedildi.'), 'saved summary');
+  assert.equal(puts, 1, 'double save sends one PUT'); assert.equal(planPosts, 0);
+  console.log('PASS wizard: six ordered steps, invalid goal/required field, back/forward retention, double save → real API summary');
+}
+async function generatePlan() {
+  await click('Kural tabanlı', false, { route:'/summary', heading:'Profilin bir bakışta' });
+  await click('Planımı Oluştur', true, { route:'/summary', heading:'Profilin bir bakışta' });
+  await waitFor(() => has('Haftalık şablon'), 'weekly plan');
+  assert.equal(planPosts, 1, 'double create sends one POST');
+}
+async function calendarSmoke() {
+  const before = planPosts;
+  const detailQuery = `[...document.querySelectorAll('[role="button"]')].filter(x=>x.getClientRects().length&&x.getAttribute('aria-label')?.startsWith('Detay:'))`;
+  assert.ok(await evaluate(`${detailQuery}.length>0`));
+  await click('Çarşamba: Planlı antrenman');
+  await waitFor(() => selected('Çarşamba: Planlı antrenman'), 'Wednesday selected');
+  assert.ok(await evaluate(`${detailQuery}.length>0`));
+  assert.equal(await evaluate(`[...document.querySelectorAll('[role="heading"]')].some(x=>x.getClientRects().length&&x.textContent==='Pazartesi')`), false, 'only selected day detail remains');
+  await click('Salı: Antrenman planlanmamış');
+  await waitFor(() => has('Bu gün için antrenman planlanmamış.'), 'unplanned day');
+  assert.equal(await evaluate(`${detailQuery}.length`), 0);
+  await click('Pazartesi: Planlı antrenman');
+  assert.equal(planPosts, before, 'calendar selection never generates a plan');
+  console.log('PASS calendar: Monday/Wednesday detail isolation, Tuesday empty state, no generation on day change');
 }
 async function fill(label, value) {
   await evaluate(`{ const element=document.querySelector('input[aria-label="'+${JSON.stringify(label)}+'"],textarea[aria-label="'+${JSON.stringify(label)}+'"]');
@@ -130,7 +192,7 @@ async function planSmoke(origin) {
   await click('Planımı Gör');
   await waitFor(() => has('Henüz kayıtlı planın yok.'), 'empty plan');
   await click('Profil özetine dön');
-  await click('Planımı Oluştur', true);
+  await generatePlan();
   await waitFor(() => has('Kural tabanlı'), 'rule based source');
   await waitFor(() => has('Çapraz kol bacak uzatma'), 'Turkish catalog name');
   assert.equal(planPosts, 1, 'double create must send only one POST');
@@ -198,16 +260,21 @@ async function planSmoke(origin) {
 }
 
 async function trackingSmoke(origin) {
-  await click('Planımı Oluştur');
+  await generatePlan();
   await waitFor(() => has('Çapraz kol bacak uzatma'), 'plan loaded');
+  await click('İlerleme');
   await waitFor(() => has('İşaretlenmeyen: 1'), 'initial progress');
+  await click('Takip');
   await click('Sonuç gir: Pazartesi');
   await click('Tamamlandı');
   await click('3 / 5');
   await click('Ağrı / rahatsızlık bildir');
   await fill('Antrenman notu', 'Synthetic tracking smoke note.');
   await click('Sonucu kaydet', true);
+  await waitFor(() => has('Sonucu düzenle: Pazartesi'), 'saved tracking');
+  await click('İlerleme');
   await waitFor(() => has('Tamamlanan: 1 / 1'), 'completed summary');
+  await click('Antrenman geçmişi');
   assert.equal(feedbackPosts, 1, 'double submit must send one feedback request');
   assert.equal(await has('Zorluk: 3 / 5'), true);
   assert.equal(await has('Ağrı / rahatsızlık bildirildi.'), true);
@@ -220,12 +287,16 @@ async function trackingSmoke(origin) {
   await closeBrowser(); await connectBrowser();
   await send('Page.navigate', { url:origin });
   await click('View My Plan');
+  await waitFor(() => has('Weekly template'), 'reopened plan');
+  await click('Progress');
   await waitFor(() => has('Completed: 1 / 1'), 'feedback after normal browser reopen');
+  await click('Workout history');
   assert.equal(await has('Synthetic tracking smoke note.'), true);
   assert.equal(planPosts, 1);
   assert.equal(feedbackPosts, 1);
   console.log('PASS tracking: normal close/reopen restores the same feedback, note, language and summary without POST');
 
+  await click('Tracking');
   await click('Edit result: Monday');
   await click('Skipped');
   await fill('Workout note', 'Synthetic edited note.');
@@ -236,6 +307,8 @@ async function trackingSmoke(origin) {
   assert.equal(feedbackPosts, 2, 'offline submit is not retried automatically');
   await startBackend(origin);
   await click('Try saving the result again');
+  await waitFor(() => has('Edit result: Monday'), 'edited result saved');
+  await click('Progress');
   await waitFor(() => has('Skipped: 1'), 'edited skipped count');
   assert.equal(await has('Completed: 0 / 1'), true);
   assert.equal(await has('Synthetic edited note.'), true);
@@ -247,6 +320,8 @@ async function trackingSmoke(origin) {
   await click('Previous week');
   await waitFor(() => has('Skipped: 1'), 'previous week retained');
   await send('Page.reload', { ignoreCache:true });
+  await waitFor(() => has('Weekly template'), 'plan after reload');
+  await click('Progress');
   await waitFor(() => has('Skipped: 1'), 'edited feedback after reload');
   assert.equal(await has('Completed: 0 / 1'), true);
   assert.equal(feedbackPosts, 3);
@@ -257,56 +332,74 @@ async function trackingSmoke(origin) {
 }
 
 async function lessonSmoke(origin) {
-  await click('Planımı Oluştur', true);
-  await waitFor(() => has('İşaretlenmeyen: 3'), 'three planned days');
+  await generatePlan(); await calendarSmoke();
   const original = await evaluate(`new URL(location.href).searchParams.get('id')`);
-  await click('Sonuç gir: Pazartesi'); await click('Tamamlandı'); await click('5 / 5');
+  assert.ok(original);
+  await click('İlerleme'); await waitFor(() => has('İşaretlenmeyen: 3'), 'three planned days');
+  await click('Takip'); await click('Sonuç gir: Pazartesi'); await click('Tamamlandı'); await click('5 / 5');
   await fill('Antrenman notu', 'Synthetic lesson result.');
+  // A calendar selection must not retarget an already-open feedback form.
+  await click('Çarşamba: Planlı antrenman');
+  assert.equal(await has('Açık form kendi gününe bağlı kalır'), true);
+  assert.equal(await evaluate(`document.querySelector('textarea[aria-label="Antrenman notu"]').value`), 'Synthetic lesson result.');
   await click('Sonucu kaydet', true);
-  await waitFor(() => has('Tamamlanan: 1 / 3'), 'one completed');
-  await click('Sonuç gir: Çarşamba'); await click('Atlandı'); await click('Sonucu kaydet');
+  await waitFor(() => has('Sonuç gir: Çarşamba'), 'Monday form saved, Wednesday selected');
+  await click('Pazartesi: Planlı antrenman'); await click('Sonucu düzenle: Pazartesi');
+  await click('4 / 5'); await fill('Antrenman notu', 'Synthetic edited lesson result.');
+  await click('Sonucu kaydet'); await waitFor(() => has('Sonucu düzenle: Pazartesi'), 'edited Monday saved');
+  await click('Çarşamba: Planlı antrenman'); await click('Sonuç gir: Çarşamba');
+  await click('Atlandı'); await click('Sonucu kaydet');
+  await waitFor(() => has('Sonucu düzenle: Çarşamba'), 'Wednesday skipped saved');
+  await click('İlerleme'); await waitFor(() => has('Tamamlanan: 1 / 3'), 'one completed');
   await waitFor(() => has('Atlanan: 1'), 'one skipped');
-  assert.equal(feedbackPosts, 2);
+  assert.equal(await has('İşaretlenmeyen: 1'), true);
+  await click('Antrenman geçmişi'); await waitFor(() => has('Synthetic edited lesson result.'), 'edited note in history');
+  assert.equal(await has('Zorluk: 4 / 5'), true); assert.equal(feedbackPosts, 3);
   await click('Planımı Değerlendir', true);
+  let active = original;
   if (revisionTest) {
     await waitFor(() => has('Yeni plan sürümü oluşturuldu.'), 'fake-client revision');
-    await click('Yeni planı aç');
-    await waitFor(() => has('Önceki planı görüntüle'), 'new version link');
-    const revised = await evaluate(`new URL(location.href).searchParams.get('id')`);
-    assert.notEqual(revised, original);
-    await click('Önceki planı görüntüle');
-    await waitFor(() => has('Önceki bir plan sürümünü görüntülüyorsun.'), 'old archived version');
-    assert.equal(await has('Tamamlanan: 1 / 3'), true);
-    assert.equal(await has('Atlanan: 1'), true);
-    console.log('PASS TEST ONLY: fake Groq → real Python tools → validated revision/diff → old version and feedback accessible');
-    await click('Etkin planı aç');
-    await waitFor(() => has('Önceki planı görüntüle'), 'return active');
+    // The UI renders server-computed differences, not an invented model summary.
+    assert.equal(await has('Egzersiz çıkarıldı'), true);
+    await click('Yeni planı aç'); await waitFor(() => has('Haftalık şablon'), 'new version');
+    active = await evaluate(`new URL(location.href).searchParams.get('id')`);
+    assert.ok(active); assert.notEqual(active, original);
+    await click('İlerleme'); await click('Önceki planı görüntüle');
+    await waitFor(() => has('Haftalık şablon'), 'old version'); await click('İlerleme');
+    await waitFor(() => has('Önceki bir plan sürümünü görüntülüyorsun.'), 'archived version');
+    assert.equal(await has('Tamamlanan: 1 / 3'), true); assert.equal(await has('Atlanan: 1'), true);
+    await click('Antrenman geçmişi'); await waitFor(() => has('Synthetic edited lesson result.'), 'old history preserved');
+    await click('Etkin planı aç'); await waitFor(() => has('Haftalık şablon'), 'active version');
+    assert.equal(planReads.at(-1), active);
+    console.log('PASS MOCK ONLY: validated new version, real changes, old history and previous/active links');
   } else {
-    await waitFor(() => has('AI bağlantısı sunucuda ayarlanmamış.'), 'explicit missing key error');
-    assert.equal(await evaluate(`new URL(location.href).searchParams.get('id')`), original);
+    await waitFor(() => has('AI bağlantısı sunucuda ayarlanmamış.'), 'explicit missing-key error');
+    assert.equal(planReads.at(-1), original);
     assert.equal(await has('Yeni plan sürümü oluşturuldu.'), false);
-    console.log('PASS lesson: real backend missing-key error keeps plan and feedback; live Groq NOT VERIFIED');
+    console.log('PASS lesson: missing-key error preserves rule based plan; no live Groq');
   }
   await closeBrowser(); await connectBrowser(); await send('Page.navigate', { url:origin });
-  await click('Kayıtlı profilimi gör  →');
+  await click('Kayıtlı profilimi gör  →', false, { route:'/', heading:'Kaldığın yerden devam et.' });
   await waitFor(() => has('Dambıl'), 'profile restored');
-  assert.equal(await has('Egzersiz matı'), true);
-  assert.equal(await has('45'), true);
-  await click('Planımı Gör');
-  await waitFor(() => has('Antrenman geçmişi'), 'plan/history restored');
-  if (!revisionTest) {
-    assert.equal(await has('Tamamlanan: 1 / 3'), true);
-    assert.equal(await has('Atlanan: 1'), true);
-  } else {
-    await click('Önceki planı görüntüle');
-    await waitFor(() => has('Atlanan: 1'), 'old feedback after reopen');
+  assert.equal(await has('Egzersiz matı'), true); assert.equal(await has('45'), true);
+  await click('Planımı Gör', false, { route:'/summary', heading:'Profilin bir bakışta' });
+  await waitFor(() => has('Haftalık şablon'), 'same saved plan');
+  assert.equal(planReads.at(-1), active);
+  await click('İlerleme');
+  if (revisionTest) {
+    await click('Önceki planı görüntüle'); await waitFor(() => has('Haftalık şablon'), 'reopened old version');
+    await click('İlerleme');
   }
-  await stop(backend);
-  await send('Page.reload', { ignoreCache:true });
+  await waitFor(() => has('Tamamlanan: 1 / 3'), 'restored completed');
+  assert.equal(await has('Atlanan: 1'), true);
+  await click('Antrenman geçmişi'); await waitFor(() => has('Synthetic edited lesson result.'), 'restored history');
+  assert.equal(planPosts, 1); assert.equal(feedbackPosts, 3);
+  await stop(backend); await send('Page.reload', { ignoreCache:true });
   await waitFor(() => has('Sunucuya ulaşılamadı.'), 'startup backend failure');
   await startBackend(origin); await click('Tekrar dene');
-  await waitFor(() => has('Antrenman geçmişi'), 'retry after backend restart');
-  console.log(`RESULT: ${revisionTest ? 'FAKE GROQ revision UI' : 'rule_based/missing-key lesson'} smoke passed; real Chrome 390×844 + FastAPI + temporary SQLite. Live Groq not tested.`);
+  await waitFor(() => has('Haftalık şablon'), 'retry after backend restart');
+  await click('İlerleme'); await waitFor(() => has('Tamamlanan: 1 / 3'), 'history after server restart');
+  console.log(`RESULT: ${revisionTest ? 'FAKE GROQ revision UI' : 'rule_based/missing-key lesson'} smoke passed; real Chrome 390×844 + FastAPI + temporary SQLite. Native/live Groq not tested.`);
 }
 
 try {
@@ -316,22 +409,7 @@ try {
   await startBackend(origin);
   await connectBrowser();
   await send('Page.navigate', { url: origin });
-  await click('Profilimi oluştur  →');
-  await click('Kaydet ve özetimi gör  →');
-  await waitFor(() => has('Boy zorunludur.'), 'required error');
-  await fill('İsim Soyisim','Demo Kullanıcı');
-  await fill('Doğum tarihi','15041990');
-  await fill('Boy (cm)','175,5');
-  await fill('Kilo (kg)','72,5');
-  await waitFor(async () => !(await has('Boy zorunludur.')), 'corrected error clears immediately');
-  console.log('PASS web: required-field error clears after editing the field');
-  const selections = lessonMode ? ['Aktif kalma / genel fitness','Başlangıç','Pazartesi','Çarşamba','Cuma','45 dk','Ev','Dambıl','Egzersiz matı']
-    : ['Aktif kalma / genel fitness','Başlangıç','Pazartesi','30 dk','Ev','Ekipmansız'];
-  for (const label of selections) await click(label);
-  await click('Kaydet ve özetimi gör  →', true);
-  await waitFor(() => has('Profilin kaydedildi.'), 'saved summary');
-  assert.equal(puts,1,'double click must submit one profile request');
-  console.log('PASS web: fill → double save guarded → FastAPI save → summary');
+  await profileWizard();
   if (lessonMode) {
     await lessonSmoke(origin);
   } else if (trackingMode) {
@@ -350,19 +428,22 @@ try {
   await connectBrowser(); await send('Page.navigate', { url:`${origin}/summary` });
   await waitFor(() => has('Your profile is saved.'), 'fresh browser process restores session and language');
   console.log('PASS web: closed/reopened Chrome keeps session, profile and English language');
-  await click('Türkçe'); await click('Profilimi düzenle');
+  await click('Türkçe'); await click('Tercihlerimi Düzenle');
+  for (let n=1;n<6;n++) { await step(n); await click('Devam Et'); }
+  await step(6);
   await fill('Kilo (kg)','73,5');
   await stop(backend);
-  await click('Kaydet ve özetimi gör  →');
+  await click('Kaydet ve Özeti Gör');
   await waitFor(() => has('Sunucuya ulaşılamadı.'), 'offline save error');
   assert.equal(await evaluate(`document.querySelector('input[aria-label="Kilo (kg)"]').value`),'73,5');
   assert.equal(await evaluate('location.pathname'),'/profile');
   console.log('PASS web: stopped backend shows error, retains draft and stays on form');
   await startBackend(origin);
-  await click('Kaydet ve özetimi gör  →');
+  await click('Kaydet ve Özeti Gör');
   await waitFor(() => has('Profilin kaydedildi.'), 'retry saves');
   await send('Page.reload', { ignoreCache:true });
   await waitFor(() => has('Profilin kaydedildi.'), 'restores after backend restart');
+  await click('Kişisel bilgiler ve ek tercihler');
   assert.equal(await has('73.5'),true);
   console.log('PASS web: backend restart → retry → updated profile survives reload');
   await stop(backend);

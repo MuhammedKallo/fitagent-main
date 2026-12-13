@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -90,10 +91,11 @@ export function ChoiceCard({ label, detail, selected, onPress }: {
   label: string; detail: string; selected: boolean; onPress: () => void;
 }) {
   const { t } = useLanguage();
+  const { width, fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ selected }} aria-selected={selected}
     onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => [styles.choice, selected && styles.chipSelected, focused && styles.focused, pressed && styles.pressed]}>
+    style={({ pressed }) => [styles.choice, width >= 370 && fontScale <= 1.2 && { minWidth: 136, padding: 14 }, selected && styles.chipSelected, focused && styles.focused, pressed && styles.pressed]}>
     <View style={styles.choiceTop}><Text style={[styles.choiceTitle, selected && styles.chipTextSelected]}>{t(label)}</Text>
       <Text accessible={false} style={styles.choiceMark}>{selected ? '✓' : '○'}</Text></View>
     <Text style={styles.choiceDetail}>{detail}</Text>

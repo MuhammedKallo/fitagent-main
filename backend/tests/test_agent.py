@@ -197,18 +197,59 @@ def test_model_and_tool_call_budgets(client, headers, monkeypatch):
     assert_no_plans(client)
 
 
-def test_sequential_batch_and_duplicate_call_id(client, headers, monkeypatch):
-    order = []
+@pytest.mark.parametrize("candidate_limit", [3, 4])
+def test_sequential_batch_and_duplicate_call_id(client, headers, monkeypatch, candidate_limit):
+    # Python searches a broad eligible pool; only the diverse, capped selection
+    # is returned to the model. Explicit settings avoid the developer's .env.
+    searches = []
     original = workout_agent.search_exercises
     def spy(*args, **kwargs):
-        order.append(kwargs["limit"])
-        return original(*args, **kwargs)
+        result = original(*args, **kwargs)
+        searches.append((kwargs, result))
+        return result
     monkeypatch.setattr(workout_agent, "search_exercises", spy)
-    install(client, FakeGroq([lambda *_: {"tool_calls": [
-        tool("search_exercises", {"limit": 3}, "a"), tool("search_exercises", {"limit": 4}, "b")]}]))
-    response = client.post("/plans/generate", headers=headers, json={"mode": "groq"})
-    assert order == [3, 4]
-    assert response.json()["error"]["code"] == "agent_invalid_tool_request"  # repeated IDs on next turn
+
+    def inspect_batch_then_reuse_id(messages, number):
+        assert number == 2
+        assistant, first, second = messages[-3:]
+        assert assistant["role"] == "assistant"
+        assert [call["id"] for call in assistant["tool_calls"]] == ["a", "b"]
+        assert [item["role"] for item in (first, second)] == ["tool", "tool"]
+        assert [item["tool_call_id"] for item in (first, second)] == ["a", "b"]
+        eligible_ids = {item.id for item in searches[0][1]}
+        for message, requested_limit in zip((first, second), (3, 4), strict=True):
+            items = json.loads(message["content"])["items"]
+            assert len(items) == min(requested_limit, candidate_limit)
+            assert len({item["id"] for item in items}) == len(items)
+            assert {item["id"] for item in items} <= eligible_ids
+        # A schedule call is allowed at this stage and has valid issued IDs.
+        # Reusing "a" must fail specifically before executing the planner.
+        ids = [item["id"] for item in json.loads(second["content"])["items"]]
+        return {"tool_calls": [tool("create_workout_schedule", {"candidate_ids": ids}, "a")]}
+
+    fake = FakeGroq([lambda *_: {"tool_calls": [
+        tool("search_exercises", {"limit": 3}, "a"),
+        tool("search_exercises", {"limit": 4}, "b")]}, inspect_batch_then_reuse_id])
+    fake.settings = Settings(database_url="sqlite:///:memory:", groq_candidate_limit=candidate_limit)
+    install(client, fake)
+    def unexpected_planner(*args, **kwargs):
+        pytest.fail("Duplicate call ID reached the planner")
+    monkeypatch.setattr(workout_agent, "create_workout_schedule", unexpected_planner)
+    response = client.post("/plans/generate", headers=headers,
+                           json={"mode": "groq", "avoid_movement_tags": ["squat", "jump"]})
+    assert len(fake.requests) == 2
+    assert [kwargs["limit"] for kwargs, _ in searches] == [50, 50]
+    for kwargs, result in searches:
+        assert kwargs["location"] == "home" and kwargs["level"] == "beginner"
+        assert kwargs["equipment"] == ["none"]
+        assert kwargs["avoid_movement_tags"] == ["squat", "jump"]
+        assert len(result) > candidate_limit  # Cap is exercised, not a small pool accident.
+        for item in result:
+            assert item.required_equipment == ()
+            assert item.difficulty == "beginner" and "home" in item.locations
+            assert not {"squat", "jump"} & set(item.movement_tags)
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "agent_invalid_tool_request"
     assert_no_plans(client)
 
 

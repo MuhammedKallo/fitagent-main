@@ -1,10 +1,32 @@
 # FitAgent
 
-Kişiye özel haftalık antrenman planı, antrenman takibi ve geri bildirime göre plan değerlendirmesi.
+Kişiye özel haftalık antrenman planı, takvim görünümü, antrenman takibi ve geri bildirime göre değerlendirme.
 
-[Hızlı Başlat](#hızlı-başlat) · [Mac kurulumu](#5-macte-ilk-kurulum-ve-başlatma) · [Kullanım](#6-uygulamayı-adım-adım-kullan) · [Doğrulama durumu](#8-ders-demosu-ve-doğrulama-durumu)
+**12 Aralık 2026 doğrulaması:** Node 58/58, lint, TypeScript, web export ve anahtarsız API demosu geçti. Backend testleri **226 geçti / 1 başarısız**; depodaki web smoke eski düğmeyi aradığı için durdu. Güncel kullanıcı akışının ek tarayıcı kontrolleri ve sınırları [§8'de](#8-son-sürüm-doğrulaması-ve-ders-demosu--12-aralık-2026). Bu tur yalnız README düzenlendi; hatalar düzeltilmedi, canlı Groq çağrılmadı.
 
-**Güncel durum:** Son aday/token bütçesi ve aşamaya özel araç değişiklikleri henüz test edilmedi. Önceki canlı Groq başarısı ve test sayıları bu değişikliklerden önceki koda aittir. Bu README hazırlanırken bağımlılık kurulmadı, uygulama/test çalıştırılmadı ve canlı Groq isteği gönderilmedi.
+[İlk kurulum](#5-macte-ilk-kurulum-ve-başlatma) · [Güncel kullanım](#6-güncel-arayüzü-adım-adım-kullan) · [Doğrulama sonuçları](#8-son-sürüm-doğrulaması-ve-ders-demosu--12-aralık-2026)
+
+## Hızlı Başlat
+
+İlk kez kullanıyorsanız önce [kurulumu](#5-macte-ilk-kurulum-ve-başlatma) tamamlayın. Daha önce kurulmuş projede:
+
+**Terminal 1 — proje kökü:**
+
+```sh
+cd /projenin/bulundugu/fitagent-main
+source backend/.venv/bin/activate
+python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --no-access-log
+```
+
+**Terminal 2 — proje kökü:**
+
+```sh
+cd /projenin/bulundugu/fitagent-main
+curl --fail http://127.0.0.1:8000/health
+EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_API_BASE_URL=http://localhost:8000 npm start
+```
+
+`/health` başarılıysa Expo terminalinde **w** → **Planımı Oluştur** → altı profil sorusu → **Kaydet ve Özeti Gör** → üretim yöntemi → **Planımı Oluştur** → haftalık takvim. Kayıtlı kullanıcı **Planımı Gör** ile devam eder. İki terminal açık kalsın. AI seçeneği yalnız backend'de tanımlanmış Groq anahtarı gerektirir; güncel küçük token bütçeleri henüz canlı doğrulanmadı.
 
 ## 1. FitAgent nedir?
 
@@ -19,7 +41,7 @@ Profilde ek hedefler ve serbest not da saklanır; mevcut planlama araçları ana
 - Profil oluşturur, düzenler ve SQLite'a kalıcı olarak kaydeder.
 - UTF-8 JSON dosyasındaki **53 egzersizi** ortam, ekipman, seviye, kas ve hareket kısıtlarına göre filtreler. Katalog SQLite'a kopyalanmaz.
 - **Kural tabanlı** veya **AI ile oluştur** seçenekleriyle haftalık plan üretir.
-- **Haftalık Plan** ekranında günleri, egzersizlerin Türkçe/İngilizce ad ve açıklamalarını, setleri, tekrar/süreyi, dinlenmeyi ve toplam süre tahminini gösterir.
+- **Haftalık Plan** ekranında yedi günlük şablon ve yalnız seçili günün hareketlerini gösterir. Set/tekrar/süre/dinlenme görünür; katalog açıklamaları açılır. **Takip / İlerleme** aynı rota içindeki bölümlerdir.
 - Antrenmanları **Tamamlandı** / **Atlandı** olarak kaydeder; isteğe bağlı 1–5 zorluk puanı, ağrı/rahatsızlık bildirimi ve kısa not alır. Sonuç tekrar düzenlenebilir.
 - **Haftalık ilerleme** ve **Antrenman geçmişi** gösterir; sonuç girilmeyeni kendiliğinden atlandı saymaz.
 - **Planımı Değerlendir** ile geçmişe göre planı korur veya doğrulanmış yeni sürüm oluşturur. Gerçek farkları ve önceki sürüme erişimi gösterir.
@@ -73,7 +95,7 @@ Token, modelin metni işlerken kullandığı birimdir. Güncel kodda:
 - Her istekte yalnız o aşamada kullanılabilecek araç sunulur. Başarılı doğrulamadan sonraki final isteğinde araç şeması gönderilmez. Doğrulama sonucu başarı veya kısa hata kodlarıdır.
 - Çıktı bütçeleri aşamaya göre ayarlanır. `finish_reason=length` durumunda `groq_output_truncated` hatasıyla durulur; kesilmiş sonuç kaydedilmez. HTTP retry veya sessiz fallback yoktur.
 
-Bu son değişikliklerin token tasarrufu ve yeni bütçelerin yeterliliği ölçülmedi; yeni kod için başarılı test/canlı çalışma iddiası yoktur.
+Bu ayarların gerçek Groq token tasarrufu ve canlı bütçe yeterliliği ölçülmedi. Güncel birim/sahte istemci testleri bu tur çalıştırıldı; bir backend test beklentisi başarısızdır. Bunlar gerçek model testi değildir; ayrıntı §8'dedir.
 
 ### Geri bildirim ve revizyon
 
@@ -105,6 +127,8 @@ Hafta pazartesi başlar; varsayılan hafta UTC tarihine göre seçilir. Antrenma
 | Sonuç kaydı ve Python geçmiş servisi | `backend/app/workouts.py:save_feedback`, `list_workout_history`, `get_progress` |
 | Geçmiş aracı, revizyon ve gerçek farklar | `backend/app/revisions.py:get_workout_progress`, `revise_plan`, `plan_changes` |
 | Sürüm ve etkin plan kaydı | `backend/app/plan_versions.py`; `backend/app/models.py` |
+| Altı profil sorusu | `src/app/profile.tsx`; `src/components/fitagent/profile-steps.tsx:ProfileSteps` |
+| Takvim, tek gün, kalıcı bölüm görünümü | `src/components/fitagent/plan-workspace.tsx:PlanWorkspace`; `compact-panels.tsx:KeptPanel`, `Disclosure` |
 | Haftalık ekran, takip ve değerlendirme | `src/app/plan.tsx`; `src/components/fitagent/workout-tracking.tsx`, `plan-revision.tsx` |
 | Promptlar ve bütçe ayarları | `backend/prompts/workout_*_v2.txt`; `backend/app/config.py:Settings` |
 
@@ -262,19 +286,77 @@ EXPO_PUBLIC_API_BASE_URL="http://${FITAGENT_LAN_IP}:8000" npx expo run:ios --dev
 # EXPO_PUBLIC_API_BASE_URL="http://${FITAGENT_LAN_IP}:8000" npx expo run:android --device
 ```
 
-Sonraki açılışta kurulu development build için Terminal 2'de `EXPO_PUBLIC_API_BASE_URL="http://${FITAGENT_LAN_IP}:8000" npx expo start --dev-client --lan` kullanılır. `ios/` ve `android/` klasörleri araçlarca üretilir; elle oluşturulmaz. Bu README görevi hiçbir kurulum veya derleme yapmadı.
+Sonraki açılışta kurulu development build için Terminal 2'de `EXPO_PUBLIC_API_BASE_URL="http://${FITAGENT_LAN_IP}:8000" npx expo start --dev-client --lan` kullanılır. `ios/` ve `android/` klasörleri araçlarca üretilir; elle oluşturulmaz. Bu README görevinde kurulum veya native derleme yapılmadı; web export çalıştırıldı.
 
-## 6. Uygulamayı adım adım kullan
+## 6. Güncel arayüzü adım adım kullan
 
-1. Açılış ekranında **Profilimi oluştur →** seçin. Ad, yetişkin doğum tarihi, boy/kilo ve ana hedefi doldurun. Demo için `backend/fixtures/demo_profiles.json` içindeki sentetik `home_dumbbell_mat_45` profili örnek alınabilir: Demo User, 1990-04-15, 175,5 cm, 72,5 kg; ana hedef **Aktif kalma / genel fitness**.
-2. **Başlangıç**, **Ev**, **Dambıl** ve **Egzersiz matı**, **Pazartesi / Çarşamba / Cuma**, **45 dakika** seçin. **Kaydet ve özetimi gör →** ile sunucuya kaydedin. Özetin altındaki **Profilimi düzenle** ile tercihler değiştirilebilir.
-3. Özette **Plan üretim yöntemi** bölümünde **Kural tabanlı** veya **AI ile oluştur** seçin; ardından **Planımı Oluştur** düğmesine basın. İstek sürerken düğme kapanır. AI seçeneği Groq anahtarı ve kota gerektirir; hatada kural tabanlı başarı gösterilmez.
-4. Başarılı üretimde **Haftalık Plan** açılır. Kaynak rozeti **Kural tabanlı** veya **AI ile oluşturuldu** der. Gün kartlarında ısınma, soğuma, set × tekrar/süre, dinlenme ve tahmini toplam süre bulunur. Dil seçiciden TR/EN değiştirildiğinde katalog ad/açıklamaları da değişir.
-5. Aynı ekrandaki **Antrenman takibi** bölümünde **Sonuç gir: Pazartesi** seçin. **Tamamlandı**, örneğin **5 / 5**, ağrı bildirimi kapalı ve isterseniz kısa bir not seçip **Sonucu kaydet** deyin. Çarşamba için **Sonuç gir: Çarşamba → Atlandı → Sonucu kaydet** yapın. Kaydı **Sonucu düzenle: …** ile tekrar açabilirsiniz. Hata olursa form korunur ve **Sonucu kaydetmeyi tekrar dene** sunulur.
-6. **Haftalık ilerleme** bölümünde planlanan/tamamlanan/atlanan/işaretlenmeyen sayılarını ve oranı görün. Üç günlük bu planda bir tamamlandı, bir atlandı sonucu %33 tamamlanma verir; üçüncü gün işaretlenmemiş kalır. **Önceki hafta / Sonraki hafta** ile haftayı değiştirin; **Antrenman geçmişi** aynı planın seçili hafta ve önceki sekiz haftasındaki kayıtlarını gösterir.
-7. **Plan değerlendirmesi → Planımı Değerlendir** seçin. Kayıt saklamak bu işlemi otomatik başlatmaz. **Planın değişmedi.** mesajıyla gerekçe veya **Yeni plan sürümü oluşturuldu.** mesajıyla gerçek farklar görünebilir. Ağrı/yetersiz geçmişte plan korunur. Henüz gelmemiş günlerin sonuçları agent değerlendirmesine alınmadığından demo tarihine göre yeterlilik değişebilir.
-8. Yeni sürüm oluşursa **Yeni planı aç** deyin. Yeni sürümde **Önceki planı görüntüle** ile eski plana ve onun sonuçlarına dönün. Eski sürümde **Etkin planı aç** bulunur. Hata halinde eski plan erişilebilir kalır.
-9. Uygulamayı kapatıp yeniden açın. Aynı oturumda **Kayıtlı profilimi gör →** veya **Planımı Gör** ile devam edin; plan yeniden üretilmez. Sunucuda kayıtlı plan ve geçmiş GET istekleriyle gelir. Son plan ID'si oturuma ve backend adresine bağlı cihaz kaydında tutulur; mevcut bir “son plan” endpoint'i yoktur. Başarısız yeni üretim önceki plan bağlantısını silmez.
+### Ana ekran: ilk kullanım ve tekrar kullanım
+
+| Durum | Görülen eylemler ve davranış |
+| --- | --- |
+| Profil yok | **Planımı Oluştur**, mevcut `/profile` rotasındaki altı soruyu açar. Bu tıklama plan üretme isteği göndermez. |
+| Kayıtlı profil var, yerel plan bağlantısı yok | Hedef/seviye/gün/süre özeti; **Planımı Oluştur** doğrudan `/summary` ekranına gider. **Kayıtlı profilimi gör →** ve **Tercihlerimi Düzenle** de bulunur. |
+| Kayıtlı plan bağlantısı var | Ana eylem **Planımı Gör** olur. **Yeni plan oluştur** özete gider; kayıtlı planı açmak yeni plan üretmez. |
+| Profil veya bağlantı kontrol ediliyor / hata var | Mevcut profil kapısı ve bağlantı yüklenme/hata durumu gösterilir; yokmuş gibi boş profil sunulmaz. **Tekrar dene** uygun alanda görünür. |
+
+Ana ekran, mevcut yerel oturum kaydındaki plan ID'sini kontrol eder; planın kendisini veya gerçek ilerlemeyi yeni bir API isteğiyle çekmez. Bağlantının varlığı, planın sunucuda hâlâ bulunduğunu garanti etmez; kayıp plan/oturum hatası plan açılırken ayrıca gösterilir. Ana ekranda sahte ilerleme veya “bugünkü antrenman” bilgisi üretilmez.
+
+### Altı profil sorusu
+
+**Planımı Oluştur** ile aşağıdaki gerçek sırada ilerleyin. Örnek profil: ana hedef **Aktif kalma / genel fitness**, **Başlangıç**, pazartesi/çarşamba/cuma, **45 dk**, **Ev**, **Dambıl + Egzersiz matı**. Son adım için sentetik Demo Kullanıcı, 15.04.1990, 175,5 cm ve 72,5 kg kullanılabilir.
+
+| Adım | Soru ve mevcut seçenekler |
+| --- | --- |
+| 1 / 6 | **Ana hedefin ne?** Tek ana hedef; aynı alanda isteğe bağlı ek hedefler. |
+| 2 / 6 | **Antrenman deneyimin nasıl?** Başlangıç / Orta / İleri. |
+| 3 / 6 | **Hangi günler antrenman yapabilirsin?** Haftanın günlerinden çoklu seçim. |
+| 4 / 6 | **Bir antrenmana ne kadar zaman ayırabilirsin?** Yalnız 15 / 30 / 45 / 60 dk. |
+| 5 / 6 | **Nerede ve hangi ekipmanla antrenman yapacaksın?** Ev / Spor salonu ve mevcut ekipman kuralları. |
+| 6 / 6 | **Profil bilgilerini tamamlayalım** Ad, doğum tarihi, boy/kilo ve isteğe bağlı kişisel not. |
+
+**Devam Et** yalnız ilgili adımı mevcut doğrulayıcıyla kontrol eder; seçim yapmak otomatik ileri geçirmez. Formun altındaki **Geri**, önceki soruya döner ve cevaplar korunur. Üst gezinme oku ise mevcut rota geri işlemidir; formun Geri düğmesiyle aynı işlem değildir. **Adım … / 6** çizgisi yalnız form ilerlemesidir; AI ilerleme yüzdesi değildir.
+
+Son adımda **Kaydet ve Özeti Gör**, mevcut tam doğrulama ve profil kaydetme işleyicisini çalıştırır. Önceki bir alanda hata varsa ilgili adıma yönlendirilir. Seçim, ileri ve geri işlemleri profil/plan API'sine kayıt göndermez. Yüklenirken kayıt eylemi kapanır; mevcut çift gönderim koruması korunur. Ağ veya kayıt hatasında cevaplar silinmez. Kayıtlı profili düzenlemek aynı soruları mevcut cevaplarla açar. Yeni cihaz taslağı veya ek depolama eklenmez.
+
+### Profil özeti ve üretim yöntemi
+
+Özette hedef, seviye, süre, ortam, seçili gün şeridi ve ekipman kompakt gösterilir. **Kişisel bilgiler ve ek tercihler** açılır alanında doğum tarihi, mevcut yaş/boy/kilo, ek hedefler ve kişisel not bulunur. **Tercihlerimi Düzenle** profil sorularına gider; **Geri** mevcut gezinme işleyicisini kullanır.
+
+**Plan üretim yöntemi** bölümünde varsayılan **Kural tabanlı** veya açıkça **AI ile oluştur** seçin, ardından **Planımı Oluştur** deyin. Yeni plan kayıtlı profilden üretilir; profil yeniden gönderilmez. Gerçek bekleme durumu **Planın hazırlanıyor…** olarak görünür; sahte yüzde/agent adımı yoktur. Hata olursa metin ve **Plan oluşturmayı tekrar dene** görünür; mod sessizce değişmez. **Planımı Gör** kayıtlı plan erişimidir ve başarısız yeni üretimde eski bağlantı korunur.
+
+### Haftalık takvim ve seçili gün
+
+Başarılı üretimde aynı `/plan` rotasında **Haftalık Plan** açılır. Üstte gerçek hedef, **Kural tabanlı / AI ile oluşturuldu** kaynağı ve oluşturulma tarihi bulunur. **Plan / Takip / İlerleme**, aynı rota içindeki görsel bölümlerdir.
+
+**Plan** bölümünde pazartesi–pazar şeridi gösterilir. TR kısaltmaları **Pzt / Sal / Çar / Per / Cum / Cmt / Paz**, EN kısaltmaları **Mon / Tue / Wed / Thu / Fri / Sat / Sun** biçimindedir; erişilebilir etikette tam gün adı vardır. ● planlı antrenman, — plan yok, ▾ seçili gün anlamındadır. Seçim işareti tamamlanma durumu değildir.
+
+İlk açılışta plandaki ilk planlı gün seçilir. Başka güne dokununca yalnız o günün detayları aynı panelde render edilir; diğer günlerin bütün egzersizleri alta eklenmez. Planlı olmayan gün için **Bu gün için antrenman planlanmamış.** gösterilir. Gün seçimi planı/profili değiştirmez, kayıt yapmaz veya yeni API isteği göndermez.
+
+Seçili günde ısınma, kompakt egzersiz satırlarında ad/set/tekrar veya süre/dinlenme, ardından soğuma ve tahmini toplam süre vardır. Satırdaki **+** işaretiyle veya hareket satırına dokunarak mevcut katalog açıklaması açılır; bu bir egzersiz ekleme işlemi değildir. TR/EN değişince ad ve açıklamalar da değişir.
+
+Takvim **haftalık şablondur, tarihli takvim değildir**. Tarih, “bugün” veya tamamlanma durumu uydurmaz. Normal telefonda yedi gün aynı satıra sığar; dar ekran/büyük yazıda hücreler satırlara ayrılır. Geniş ekranda seçili gün ile mevcut tarihli haftalık ilerleme yan yana görünür. Tarihli sonuçlar aşağıdaki takip kapsamındadır.
+
+### Takip: tarihli sonuç girme ve düzenleme
+
+1. Takvimde ilgili günü seçin ve **Takip** bölümüne geçin. Gösterilen tam gün ve **antrenman tarihini** kontrol edin.
+2. **Sonuç gir: Pazartesi** gibi ilgili eylemi açın. **Tamamlandı / Atlandı**, isteğe bağlı **1 / 5 … 5 / 5** veya **Puan yok**, ağrı bildirimi ve notu girin; **Sonucu kaydet** deyin.
+3. Kayıtlı sonucu **Sonucu düzenle: …** ile düzeltin. Aynı `workout_id` güncellenir; tekrar gönderim yeni kayıt oluşturmaz.
+4. Hata olursa girdiler korunur; **Sonucu kaydetmeyi tekrar dene** mevcut işlemi tekrarlar. Başarı gelmeden tamamlandı animasyonu/başarısı üretilmez.
+
+**Önceki hafta / Sonraki hafta**, takip ve geçmişte kullanılan haftayı değiştirir; plan şablonunu veya üretim tarihini değiştirmez. Varsayılan hafta UTC'ye göre, hafta başlangıcı pazartesi olarak mevcut servis tarafından belirlenir. Sonuçsuz gün otomatik atlanmaz; farklı haftaların aynı günleri ayrı kayıttır.
+
+Gün veya bölüm değişirken açık form, ilk açıldığı gerçek `workout_id` ile bağlı kalır. Arayüz bunu açık mesajla belirtir; başka gün seçmek formun girdilerini başka antrenmana taşımaz. Bölüm değişimi takip/revizyon bileşenlerini yeniden mount etmez; ek istek veya form sıfırlaması oluşturmaz. Hafta değiştirme ise önceki uygulamadaki haftaya bağlı davranışı korur; kaydedilmemiş form için önce kaydetmeyi tamamlayın.
+
+### İlerleme, geçmiş ve plan değerlendirmesi
+
+**İlerleme** bölümünde gerçek yanıtın planlanan/tamamlanan/atlanan/işaretlenmeyen sayıları, tek ilerleme çubuğu ve oran gösterilir. `completion_rate == null` için **Henüz veri yok** kalır. **Antrenman geçmişi** açılır alanı seçili planın ilgili tarih aralığındaki mevcut kayıtlarını gösterir; gizlenmesi kayıtları silmez.
+
+Aynı bölümde **Plan değerlendirmesi → Planımı Değerlendir** bulunur. Sonuç kaydetmek değerlendirmeyi otomatik başlatmaz. Gerçek yanıta göre **Planın değişmedi.** ve gerekçe veya **Yeni plan sürümü oluşturuldu.** ve farklar gösterilir. Yetersiz geçmiş/ağrı koruması planı korur; yeterli geçmişte Groq gerekir. Henüz gelmemiş günler agent değerlendirmesine dahil değildir.
+
+Yeni sürüm oluşursa **Yeni planı aç** deyin. Yeni planda **İlerleme → Önceki planı görüntüle** ile eski plana; eski planda **İlerleme → Etkin planı aç** ile güncel plana dönülür. Eski planı görüntülemek onu etkinleştirmez. Hata halinde eski plan ve sonuçlar erişilebilir kalır.
+
+Uygulamayı aynı oturumla yeniden açınca ana ekrandaki **Planımı Gör**, yeni plan üretmeden kayıtlı bağlantıyı okur. `/plan` URL'sinde `id` bulunmayabilir; servis oturumdaki son ID'yi kullanır. Profil, plan ve geçmiş sunucudan yüklenir; tarayıcı verisi silinirse veya oturum değişirse eski erişim otomatik geri gelmez.
+
 
 ## 7. Sık karşılaşılan sorunlar
 
@@ -286,109 +368,81 @@ Sonraki açılışta kurulu development build için Terminal 2'de `EXPO_PUBLIC_A
 | Expo'da `w` ile web açılmıyor | Terminal hata metni, Node sürümü ve `npm ci` tamamlandı mı? | Kurulum adımını tamamlayıp `npm run web` ile doğrudan web başlangıcını deneyin veya terminal URL'sini elle açın. Bu alternatif bu README görevinde çalıştırılmadı. |
 | Groq yapılandırılmamış / anahtar eksik | Dosya `backend/.env` mi; satır `GROQ_API_KEY` mi ve yorum işareti kaldırıldı mı? | Anahtarı yalnız bu dosyada yerel editörde düzenleyip backend'i yeniden başlatın; kök `.env` ve `.venv` içine koymayın. Anahtar değerini loglamayın. |
 | HTTP 429 / AI kullanım sınırı | Groq Console kullanım/kota ekranı; güvenli hata kodu | Peş peşe tekrar basmayın; varsa bekleme süresine uyun. Kullanıcı seçimiyle **Kural tabanlı → Planımı Oluştur** kullanın. Önceki TPM 8000 bulgusu hesaba/koşuya aittir; `/health` Groq'u doğrulamaz. |
-| `groq_output_truncated` / AI yanıtı kesildi | Güncel aşama bütçeleri çok küçük olabilir; yeterlilik henüz test edilmedi. | Plan kaydedilmez; mevcut planı koruyun. Sonraki kontrollü doğrulamada ilgili `GROQ_*_TOKENS` ayarını gözden geçirin; otomatik retry yoktur. |
+| `groq_output_truncated` / AI yanıtı kesildi | Güncel aşama bütçeleri çok küçük olabilir; canlı bütçe yeterliliği henüz doğrulanmadı. | Plan kaydedilmez; mevcut planı koruyun. Sonraki kontrollü doğrulamada ilgili `GROQ_*_TOKENS` ayarını gözden geçirin; otomatik retry yoktur. |
 | Telefonda `localhost` çalışmıyor | Telefon tarayıcısından Mac'in LAN IP'si ile `/health` açılıyor mu? | API adresinde Mac IP'sini kullanın; aynı Wi-Fi, backend `0.0.0.0`, macOS güvenlik duvarı ve ağ istemci izolasyonunu kontrol edin. Expo tüneli backend'i kendiliğinden dışarı açmaz. |
 
-## 8. Ders demosu ve doğrulama durumu
+## 8. Son sürüm doğrulaması ve ders demosu — 12 Aralık 2026
 
-### Sınıfta kısa senaryo
+Bu bölüm **bu turda gerçekten çalıştırılan kontrolleri** anlatır. Başlangıçta takvim tasarımına ait yedi değişmiş ve iki yeni UI dosyası zaten vardı; bunlar korunmuştur. Bu görevde yalnız `README.md` düzenlendi. Bağımlılık kurulmadı; kaynak, test, paket, `.env`, Groq ayarı ve kullanıcı veritabanı değiştirilmedi. Tüm veri yazan kontroller sentetik profil/geçici SQLite kullandı; canlı Groq çağrısı yapılmadı.
 
-1. İki terminali açın; `/health` ve uygulamayı gösterin.
-2. Yukarıdaki sentetik profili kaydedin; önce kural tabanlı planla üç günün ve ekipman/süre kurallarının sonucunu gösterin.
-3. Bir antrenmanı tamamlandı/5 puan, diğerini atlandı kaydedin. Haftalık sayaçları ve uygulama yeniden açıldığında kaydın gelişini gösterin.
-4. **Planımı Değerlendir** ile koruma gerekçesini veya yeni sürüm/farklar/önceki sürüm bağlantısını gösterin. Anahtar yoksa yeterli geçmişte Groq hatası beklenir; bu başarı sayılmaz. Anahtarsız revizyon kanıtı için aşağıdaki açıkça sahte istemcili test demosu kullanılır.
-5. Gerçek model gösterilecekse anahtarı önceden yalnız backend'de ayarlayın ve tek kontrollü AI planı üretin. Yeni token değişikliklerinin sınıf öncesi doğrulanması gerekir.
+Ortam: macOS, Node **26.5.0**, npm **11.17.0**, sanal ortam Python **3.13.14**, gerçek headless Chrome. Tarayıcıda 320/390 px telefon görünümü ve 1440 px geniş görünüm kullanıldı. Bunlar fiziksel iOS/Android testi değildir.
 
-### Kanıtların kapsamı
+### Geçti
 
-| Kayıt | Doğrulanan | Sınırı |
+Aşağıdaki komutlar proje kökünde, mevcut bağımlılıklarla çalıştırıldı. `GROQ_API_KEY=` yalnız ilgili kontrol sürecinde anahtarı boş tutar; `.env` dosyasını değiştirmez. `PYTHONDONTWRITEBYTECODE=1` Python bytecode yazımını önler.
+
+| Komut / kontrol | Sonuç ve kapsam |
+| --- | --- |
+| `npm test` | **58/58 geçti**. TypeScript servis/DTO/oturum/ilerleme testleri; native ekran testi değil. |
+| `EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 npm run lint -- --no-cache` | **Geçti**, hata/uyarı yok. |
+| `npm run typecheck -- --incremental false` | **Geçti**. |
+| `git diff --check` | **Geçti**; son README düzenlemesinden sonra da kontrol edildi. |
+| `EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:18765 npx expo export --platform web --output-dir /private/tmp/fitagent-readme-audit/web` | **Geçti**; altı statik rota üretildi. Native build/cihaz testi değil. |
+| `GROQ_API_KEY= PYTHONDONTWRITEBYTECODE=1 backend/.venv/bin/python -B -m backend.scripts.lesson_demo --mode rule_based --output /private/tmp/fitagent-readme-audit/api-demo.json` | **Geçti**. Gerçek API/TestClient/geçici SQLite: profil, doğrulanmış kural tabanlı plan, tamamlandı/atlandı/puan, anahtar eksikliğinde planın korunması, yeniden açılışta profil/plan/geçmiş. |
+| `GROQ_API_KEY= PYTHONDONTWRITEBYTECODE=1 node /private/tmp/fitagent-calendar-preview.mjs /private/tmp/fitagent-readme-audit/web --lesson` | **Geçti**. Güncel takvim için geçici Chrome CDP kontrolü; aşağıdaki kullanıcı akışlarını doğruladı. Depodaki eski smoke testinin yerine geçmiş sayılmaz. |
+| `GROQ_API_KEY= PYTHONDONTWRITEBYTECODE=1 node /private/tmp/fitagent-readme-audit/fake-revision-ui.mjs /private/tmp/fitagent-readme-audit/web --revision-test` | **Geçti — yalnız sahte Groq.** Mevcut `backend.tests.demo_revision_app` + `FakeRevision`, gerçek Python araçları/validator/API/SQLite; düzenleme, revizyon ve önceki/etkin sürümler, tarayıcı kapat/aç sonrası aynı plan/sonuç. Gerçek model çağrısı değil. |
+
+Geçici CDP betikleri bu makinede `/private/tmp` altındadır; **depoda kalıcı bir test veya yeni kurulumda bulunacak araç olarak sunulmuyor**. Depodaki yardımcıların Chrome/HTTP iskeletini kullanıp güncel ekran kontrollerini uygularlar. Bu görevde depodaki hiçbir test betiği düzeltilmedi. Kalıcı smoke yenilenene kadar §6 akışı elle de denenebilir.
+
+| Güncel kullanıcı kontrolü | Gözlenen sonuç |
+| --- | --- |
+| İlk açılış → profil → geri/ileri | Altı adım mevcut sırada açıldı; geri dönünce seçimler korundu. Geçersiz hedef/kişisel alan uyarısı görüldü; yalnız geçerli son kayıt PUT gönderdi. |
+| Profil kaydında ağ hatası → tekrar deneme | Girdiler korundu; backend geri gelince kaydedildi. Çift basma bir profil kaydına dönüştü. |
+| Kural tabanlı üretim → haftalık takvim | Tek plan POST'u; seçili gün dışında diğer günlerin hareketleri açık kalmadı. Salı boş durumu doğru gösterildi; açıklamalar açılıp kapandı. |
+| Gün/bölüm/açılır detay değişimi | Ağ istek sayısı artmadı; yeni plan üretilmedi. |
+| Açık pazartesi formunda başka gün/bölüm seçme | Not ve puan korundu. Ağ hatası ve tekrar deneme dahil POST hedefi aynı pazartesi `workout_id` değeri kaldı. |
+| Hafta ve plan izolasyonu | Sonraki haftaya pazartesi sonucu taşınmadı; önceki haftaya dönüşte geldi. Yeni plan eski sonuçları devralmadı; eski plan kendi kaydını korudu. |
+| Sonuç düzeltme ve yeniden açılış | Pazartesi kaydı 5 puandan 4 puana ve farklı nota güncellendi; sayaç şişmedi. Normal Chrome kapat/aç sonrası aynı plan GET ile okundu; düzenlenmiş not ve iki eski sonuç geri geldi. |
+| Revizyon ve sürüm bağlantıları | Mevcut sahte Groq ortamı yeni sürüm oluşturdu. Önceki/etkin sürüm bağlantıları çalıştı; eski sonuçlar korundu. Bu canlı Groq testi değildir. |
+| Dar/geniş görünüm, TR/EN, büyütülmüş yazı | 320/390/1440 px ve web'de %125 metin örneğinde sayfa yatay taşmadı; genişte iki panel ve dar ekranda günlerin satırlara ayrılması görüldü. Ekran görüntülerindeki örnekler incelendi; bütün olası metin/cihaz kombinasyonları test edilmiş değildir. |
+| Klavye/hareket azaltma | Tab ile düğme odağı kontrol edildi; web `prefers-reduced-motion` emülasyonunda içerik/eylemler erişilebilir kaldı. Fiziksel klavye/ekran okuyucu/telefon klavyesi kapsamlı testi değil. |
+
+### Başarısız — bu tur düzeltilmedi
+
+| Komut | Kanıt | Etkisi / sonraki iş |
 | --- | --- | --- |
-| [6 Aralık demo raporu](docs/DEMO_DOGRULAMA_RAPORU.md), [API demo kanıtı](docs/demo_evidence.json) | Önceki kodda 195 backend/58 Node testi, lint/TypeScript; macOS Chrome mobil görünümü, gerçek FastAPI/geçici SQLite ile kural tabanlı akış ve yeniden açılış | Güncel token değişiklikleri için sonuç değildir; fiziksel telefon testi değildir. |
-| Aynı rapordaki `--revision-test` | Sahte Groq istemcisiyle gerçek Python araçları, yeni sürüm, farklar ve eski kayıtlara erişim | Canlı Groq revizyonu değildir. |
-| [11 Aralık araç raporu](docs/GROQ_ARAC_DOGRULAMA.md), [canlı plan kanıtı](docs/groq_draft_flow_evidence.json) | Önceki draft_id sürümünde tek gerçek Groq akışı: 4 model isteği/3 Python aracı, bağımsız son doğrulama, geçici SQLite kaydı ve GET; 225 backend testi/lint/TypeScript | Eski 8192 çıktı bütçesiyle yapılmıştır. Son aday/aşama/bütçe değişikliklerini doğrulamaz; mobil veya canlı revizyon kanıtı değildir. |
-| [Limit raporu](docs/GROQ_LIMIT_DOGRULAMA.md), [limit kanıtı](docs/groq_limit_evidence.json) | Önceki 429 TPM 8000 tanısı; sonraki ayrı 400 `tool_use_failed` hataları | Yeni koşuların kotaya takılmayacağını kanıtlamaz. |
-| [Prompt karşılaştırma rehberi](docs/PROMPT_KARSILASTIRMA.md), [eski durum kaydı](docs/prompt_comparison_status.json) | Aynı koşullarda karşılaştırma yöntemi ve eski `runs: []` kaydı | Temel/yapılandırılmış canlı karşılaştırma henüz yapılmadı. |
-| Güncel kod | Aday kısaltma, aşama araçları ve küçük çıktı bütçeleri kodda mevcut | Testler, canlı Groq, bütçe yeterliliği ve token tasarrufu doğrulanmadı. Fiziksel iOS/Android ve native oturum kalıcılığı ayrıca doğrulanmalı. |
+| `GROQ_API_KEY= PYTHONDONTWRITEBYTECODE=1 backend/.venv/bin/python -B -m pytest backend/tests -q -p no:cacheprovider` | **226 geçti, 1 başarısız**, 1 mevcut Starlette TestClient deprecation warning. Başarısız: `backend/tests/test_agent.py::test_sequential_batch_and_duplicate_call_id`, satır 210: `assert order == [3, 4]`, gerçek `[50, 50]`. | Güncel agent, 50 aday üzerinde kesin filtre uygulayıp sonra çeşitli küçük listeyi seçiyor; test eski doğrudan-limit beklentisini kullanıyor. Testin amacı/yeni sözleşme birlikte incelenmeli. Bu ilk assert sonrası kontroller aynı testte çalışmadı; tüm backend paketi yeşil sayılmaz. Üretimde bir hata kanıtı olarak genellenemez. |
+| `GROQ_API_KEY= PYTHONDONTWRITEBYTECODE=1 node scripts/smoke-web.mjs /private/tmp/fitagent-readme-audit/web --lesson` | **Başarısız**: `Timed out: button Profilimi oluştur  →`, `scripts/smoke-web.mjs:319`. | Yeni ana ekranın düğmesi **Planımı Oluştur**, profil altı adımlı ve plan artık bölümlü. Eski seçiciler/tek sayfa varsayımları güncellenmeden bu test yeni arayüzü doğrulamıyor. Takvim için ayrı geçici kontrol geçti; bu depo testinin başarısını göstermez. |
 
-[Eski canlı durum dosyası](docs/live_groq_status.json), 6 Aralık'ta anahtar olmadığı için `not_verified` der; 11 Aralık'taki ayrı canlı plan kanıtını geçersiz kılmaz. JavaScript/Hermes export başarısı native derleme veya gerçek cihaz başarısı değildir.
+Geçici revizyon kontrolünün ilk denemesi yeniden açılan `/plan` URL'sinde `id` parametresi beklediği için durdu. Kodda bu rota, yerel oturumdaki ID ile gerçek GET isteği yapar; URL'de ID olmaması tek başına ürün hatası değildir. Geçici kontrol gerçek okunan plan ID'sini esas alarak tekrar çalıştırıldı; korumalı kaynak veya test dosyası değiştirilmedi.
 
-### Agent AI kanıtı
+### Çalıştırılamadı / doğrulanmadı
 
-`fitagent.agent` olayları araç isteğini (`agent_tool`), gerçek Python yürütmesini (`agent_tool_executed`), sonraki istekte iletilen sonuç sayısını (`agent_request ... forwarded_tool_results`) ve bağımsız doğrulamayı (`plan_final_validation` / `revision_final_validation`) ayırır. Güvenli kanıt dosyasında bu sıra gösterilir. Ham istek/yanıt, profil/not, token, anahtar veya modelin gizli muhakemesi gösterilmez.
+| Kontrol | Durum |
+| --- | --- |
+| Son küçük çıktı bütçeleriyle gerçek Groq planı/revizyonu | **Çalıştırılmadı**; kullanıcı talimatı gereği canlı istek yok. Sahte istemci, gerçek sağlayıcının token bütçesi/kota davranışını kanıtlamaz. |
+| Temel/yapılandırılmış prompt canlı karşılaştırması | **Çalıştırılmadı**; kazanan/başarı yüzdesi yok. |
+| Sıfırdan macOS bağımlılık kurulumu | **Çalıştırılmadı**; kurulum yasağı nedeniyle mevcut bağımlılıklar kullanıldı. Komut/dosya/ayar adları koddan kontrol edildi; temiz kurulum başarısı iddia edilmiyor. |
+| Fiziksel iOS/Android, native SecureStore, telefon klavyesi | **Bu ortamda doğrulanmadı**. Chrome mobil görünümü cihaz testi değildir. |
+| Depodaki `smoke-web.mjs --revision-test` akışının tamamı | Aynı eski ana ekran seçicisine takılacağından ayrıca başarılı sayılmadı; güncel akış yalnız geçici sahte istemci kontrolüyle ele alındı. |
 
-### Prompt Engineering karşılaştırması
+Kontrol logları bu makinede `/private/tmp/fitagent-readme-audit/` altındadır: `backend-tests.log`, `node-tests.log`, `lint.log`, `typecheck.log`, `export.log`, `stock-smoke.log`, `current-ui.log`, `api-demo.json`, `fake-revision-ui-rerun.log`. Bunlar depoya eklenmedi. Güncel sentetik arayüz görüntüleri `/private/tmp/fitagent-calendar-mobile.png`, `fitagent-calendar-wide.png`, `fitagent-calendar-empty-day.png`, `fitagent-calendar-large-text.png` dosyalarına bu turda yeniden alındı; README'ye eski görüntü güncelmiş gibi gömülmedi. Geçici dosyalar başka makinede bulunmayabilir.
 
-Temel prompt: `backend/prompts/workout_basic_v2.txt`. Yapılandırılmış prompt: `backend/prompts/workout_agent_v2.txt`. Revizyon prompt'u `workout_revision_v2.txt` ayrı akıştır. v1 dosyaları tarihsel olarak korunur; güncel draft_id protokolü için kullanılmaz.
+### Sınıf demosu ve ders kavramları
 
-`backend/scripts/compare_prompts.py`, `backend/fixtures/demo_profiles.json` içindeki aynı iki sentetik profili iki prompt ile çalıştırır. Model, temperature=0, aday sınırı, aşama çıktı bütçeleri, Python araçları ve doğrulama kuralları sabit tutulur; değişen sistem prompt'udur. Şemaya uygun sonuç, istenen/çalışan araçlar, modele dönen sonuçlar, ekipman/gün/süre uyumu, farklı taslak ve onarım sayıları raporlanır. Geçerli plan oluşmadıysa bilinmeyen kontrol başarılı sayılmaz. Tek koşu prompt üstünlüğünü kanıtlamaz; canlı karşılaştırma yapılmadan kazanan veya başarı yüzdesi verilemez.
+1. İki terminali açın, `/health` yanıtını ve profilesiz ana ekranı gösterin.
+2. **Planımı Oluştur** → altı soru → formun **Geri / Devam Et** eylemleri → geçersiz alan düzeltme → **Kaydet ve Özeti Gör**.
+3. Özette **Kural tabanlı → Planımı Oluştur**; gün şeridini, seçili günün hareketlerini ve plansız salıyı gösterin.
+4. **Takip** bölümünde bir tamamlandı/puan ve bir atlandı sonucu kaydedin; mevcut kaydı düzenleyin. **İlerleme** sayıları, geçmişi ve hafta değişimini gösterin.
+5. **Planımı Değerlendir** için gerçek Groq gerekiyorsa kotayı ayrı doğrulayın. Anahtarsız normal uygulama hatası başarı değildir. Sahte test ortamındaki revizyon, gerçek Python araçlarının/doğrulayıcının çalışmasını gösterir fakat canlı model sonucu sayılmaz.
+6. Yeni sürüm varsa **İlerleme → Önceki planı görüntüle / Etkin planı aç** bağlantıları; normal tarayıcı kapat/aç sonrası kayıtlı plan/geçmiş erişimi.
 
-### Test ve demo komutları (bu README görevinde çalıştırılmadı)
+Agent AI için `workout_agent.py` araç isteği/yürütme/sonucun modele iletilmesi olaylarını, `plan_routes.py` ve `revisions.py` kayıt öncesi bağımsız doğrulamayı gösterir. `draft_id`, tam taslağın yalnız o çalışmanın sunucu belleğinde kalmasını sağlar. Güvenli olaylarda ham profil/not, anahtar, token veya gizli model muhakemesi sunulmaz.
 
-**Proje kökünde, ayrı kontrol terminali — kurulumdan sonra.** `requirements-test.txt`, runtime bağımlılıklarına pytest ekler; test kurulumuna ihtiyaç varsa ilk satırı çalıştırın:
+Prompt Engineering için `backend/prompts/workout_basic_v2.txt` ile `workout_agent_v2.txt`, aynı `backend/fixtures/demo_profiles.json` profilleri, model, temperature=0, aday sınırı, aşama bütçeleri, araçlar ve doğrulama kurallarıyla karşılaştırılır. Revizyon prompt'u `workout_revision_v2.txt` ayrı akıştır. `backend/scripts/compare_prompts.py` araç çağrısı, çıktı biçimi, bağımsız doğrulama ve taslak/onarım sayılarını kaydeder. Bu tur canlı karşılaştırma yapılmadı.
 
-```sh
-source backend/.venv/bin/activate
-python -m pip install -r backend/requirements-test.txt
-python -B -m pytest backend/tests -q -p no:cacheprovider
-npm test
-EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 npm run lint -- --no-cache
-npm run typecheck -- --incremental false
-```
+Önceki kayıtlar: [6 Aralık demo raporu](docs/DEMO_DOGRULAMA_RAPORU.md), [11 Aralık canlı plan raporu](docs/GROQ_ARAC_DOGRULAMA.md), [canlı planın güvenli kanıtı](docs/groq_draft_flow_evidence.json), [limit raporu](docs/GROQ_LIMIT_DOGRULAMA.md), [prompt karşılaştırma yöntemi](docs/PROMPT_KARSILASTIRMA.md). 11 Aralık'taki gerçek başarı eski 8192 bütçeli sürümdedir; güncel küçük bütçelerin canlı doğrulaması değildir. Eski 195/225 test sayıları veya `not_verified` durum dosyaları bu turun sonucunun yerine kullanılamaz.
 
-Backend testleri geçici SQLite ve sahte model yanıtları kullanır; gerçek Groq çağırmaz. Node testleri TypeScript servislerini denetler; gerçek cihaz testi değildir. Yukarıdaki komutların bu güncel kodda geçeceği henüz doğrulanmadı.
+Daha sonra kontrolleri tekrarlamak için proje kökünde mevcut bağımlılıklarla tablodaki komutlar kullanılabilir. pytest eksikse `backend/requirements-test.txt` gerekir; bu tur kurulum yapılmadı. Kalıcı smoke düzeltilene kadar geçici betiklere yeni kurulum bağımlılığı oluşturmayın; §6'yı elle uygulayın.
 
-**Proje kökünde, ayrı demo terminali — sanal ortam etkinleştirilmişken, API düzeyinde kural tabanlı örnek:**
-
-```sh
-python -m backend.scripts.lesson_demo --mode rule_based \
-  --output /private/tmp/fitagent-lesson-evidence.json
-```
-
-Bu betik geçici SQLite/TestClient ile profil → plan → sonuç → değerlendirme → yeniden açılış akışını dener. Plan üretimi kural tabanlıdır; **değerlendirme yeterli geçmişte yine Groq kullanabilir**. Dolayısıyla backend'de anahtar varsa bu komut da revizyon kotası tüketebilir; tamamen anahtarsız kontrol için ayrı terminalde `GROQ_API_KEY= python -m backend.scripts.lesson_demo --mode rule_based --output /private/tmp/fitagent-lesson-evidence.json` kullanılır. Bu durumda değerlendirmede anahtar eksikliği ve eski planın korunması gösterilir.
-
-**Proje kökünde, ayrı demo terminali — Chrome mobil görünümü testi (telefon testi değildir):**
-
-```sh
-EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:18765 \
-  npx expo export --platform web --output-dir /private/tmp/fitagent-lesson-web
-node scripts/smoke-web.mjs /private/tmp/fitagent-lesson-web --lesson
-# Ayrı, açıkça sahte Groq revizyon senaryosu:
-node scripts/smoke-web.mjs /private/tmp/fitagent-lesson-web --revision-test
-```
-
-Bu betik kendi geçici servislerini başlatıp kapatır; 18765 portu boş olmalı, backend test bağımlılıkları kurulmuş olmalıdır. macOS Chrome varsayılan konumu kullanılır; başka konum için `CHROME_BIN` ayarlanır. Güncel kodla bu görevde çalıştırılmadı.
-
-**Proje kökünde, ayrı demo terminali — yalnız bilinçli canlı Groq denemesi; gerçek kota kullanır:**
-
-```sh
-source backend/.venv/bin/activate
-python -B -m backend.scripts.check_groq_draft_flow --live \
-  --output /private/tmp/fitagent-draft-flow.json
-# İsteğe bağlı kontrollü prompt karşılaştırması: iki profil × iki prompt, dört akış.
-python -m backend.scripts.compare_prompts \
-  --output /private/tmp/fitagent-prompt-comparison.json
-```
-
-İlk betik tek sentetik profil, geçici SQLite, en fazla altı model isteğiyle final doğrulama/kayıt/GET sonucunu ayrı raporlar. Karşılaştırma ise dört ayrı agent akışı yapar; arka arkaya çalıştırmak kota sınırına takılabilir. İkisi de bu README görevi sırasında çalıştırılmadı. Geçerli sonuç üretilemezse başarı veya kural tabanlı fallback uydurulmaz.
-
-## Hızlı Başlat
-
-İlk kez kullanıyorsanız önce [kurulumu](#5-macte-ilk-kurulum-ve-başlatma) tamamlayın. Daha önce kurulmuş projede:
-
-**Terminal 1 — proje kökü:**
-
-```sh
-cd /projenin/bulundugu/fitagent-main
-source backend/.venv/bin/activate
-python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --no-access-log
-```
-
-**Terminal 2 — proje kökü:**
-
-```sh
-cd /projenin/bulundugu/fitagent-main
-curl --fail http://127.0.0.1:8000/health
-EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_API_BASE_URL=http://localhost:8000 npm start
-```
-
-`/health` başarılıysa Expo terminalinde **w** → profilini kaydet → **Kural tabanlı** veya **AI ile oluştur** → **Planımı Oluştur**. İki terminal açık kalsın. AI seçeneği yalnız backend'de tanımlanmış Groq anahtarı gerektirir; güncel küçük token bütçeleri henüz canlı doğrulanmadı.
+**Son karar:** README güncel; ancak tüm son sürüm kontrolleri bitmedi: backend test beklentisi ve eski kalıcı web smoke testi, izin verilen ayrı bir düzeltme turunda ele alınıp yeniden çalıştırılmalıdır. Kural tabanlı web/takvim ve sahte istemcili revizyon akışları geçti; canlı Groq ve fiziksel telefon ayrı doğrulama olarak kaldı.

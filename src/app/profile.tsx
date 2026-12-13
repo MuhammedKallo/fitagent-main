@@ -123,12 +123,12 @@ export default function ProfileScreen() {
           <FieldLabel>{t("Antrenman günleri")}</FieldLabel>
           <View style={styles.chips}>
             {WEEKDAYS.map((day) => (
-              <Chip
+              <View key={day.id} style={styles.dayCell}><Chip
                 key={day.id}
                 label={day.label}
                 selected={profile.days.includes(day.id)}
                 onPress={() => setProfile({ ...profile, days: toggleDay(profile.days, day.id) })}
-              />
+              /></View>
             ))}
           </View>
           <Text style={styles.hint}>{t("Haftalık gün sayısı: ")}{weeklyDayCount(profile.days)}</Text>
@@ -141,12 +141,12 @@ export default function ProfileScreen() {
           <FieldLabel>{t("Süre")}</FieldLabel>
           <View style={styles.chips}>
             {DURATIONS.map((duration) => (
-              <Chip
+              <View key={duration} style={styles.durationCell}><Chip
                 key={duration}
                 label={t("{duration} dk", { duration })}
                 selected={profile.durationMinutes === duration}
                 onPress={() => setProfile({ ...profile, durationMinutes: duration })}
-              />
+              /></View>
             ))}
           </View>
           <FieldError message={errors.durationMinutes} />
@@ -213,6 +213,7 @@ export default function ProfileScreen() {
           error={errors.birthDate}
         />
         <Text style={styles.hint}>{ageFromBirthDate(profile.birthDate) !== null ? t("Yaşın otomatik hesaplanır: {age}", { age: ageFromBirthDate(profile.birthDate) ?? 0 }) : t("Gün, ay ve yıl gir; yaşın otomatik hesaplanacak.")}</Text>
+        <View style={styles.measurements}><View style={styles.measurement}>
         <LabeledInput
           label={t("Boy (cm)")}
           placeholder={t("Örn. 175")}
@@ -222,6 +223,7 @@ export default function ProfileScreen() {
           keyboardType="decimal-pad"
           error={errors.heightCm}
         />
+        </View><View style={styles.measurement}>
         <LabeledInput
           label={t("Kilo (kg)")}
           placeholder={t("Örn. 72,5")}
@@ -231,6 +233,7 @@ export default function ProfileScreen() {
           keyboardType="decimal-pad"
           error={errors.weightKg}
         />
+        </View></View>
         <LabeledInput
           label={t("Kişisel not (isteğe bağlı)")}
           value={profile.notes}
@@ -253,6 +256,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  measurements: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, measurement: { flexGrow: 1, flexBasis: '46%', minWidth: 120 },
+  dayCell: { flexGrow: 1, flexBasis: '28%', minWidth: 82 }, durationCell: { flexGrow: 1, flexBasis: '22%', minWidth: 110 },
   intro: {
     color: FitAgentColors.textMuted,
     fontSize: 16,

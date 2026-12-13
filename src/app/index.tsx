@@ -71,7 +71,7 @@ const s = StyleSheet.create({
   eyebrow: { color: C.mint, fontSize: 11, letterSpacing: 2, fontWeight: '800' },
   title: { color: C.text, fontSize: 34, lineHeight: 42, fontWeight: '800', letterSpacing: -1 },
   body: { color: C.textMuted, fontSize: 14, lineHeight: 23 }, loading: { gap: 10, padding: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, tile: { flexGrow: 1, flexBasis: '46%', minWidth: 240 },
-  caption: { color: C.textMuted, fontSize: 12, fontWeight: '600' }, value: { color: C.text, fontSize: 18, fontWeight: '700', lineHeight: 27 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, tile: { flexGrow: 1, flexBasis: '46%', minWidth: 120, padding: 14, gap: 8 },
+  caption: { color: C.textMuted, fontSize: 12, fontWeight: '600' }, value: { color: C.text, fontSize: 16, fontWeight: '700', lineHeight: 24 },
   footer: { color: C.textMuted, fontSize: 13, lineHeight: 22 },
 });
